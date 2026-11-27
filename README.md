@@ -8,7 +8,7 @@ Private social network to make meeting friends easier. You can learn more on our
 
 ## Download
 
-Download APK from direct link: [friendly-latest.apk](https://github.com/friendly-social/android/releases/download/nightly/friendly-latest.apk).
+Download nightly APK from direct link: [friendly-latest.apk](https://github.com/friendly-social/android/releases/download/nightly/friendly-nightly.apk).
 
 This APK is built on GitHub Actions from each commit and is pushed to [Nightly Release](https://github.com/friendly-social/android/releases/tag/nightly).
 
