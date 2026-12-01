@@ -44,6 +44,14 @@ jobs:
                     name: android-app
                     path: app/build/outputs/apk/nightly/app-nightly.apk
 
+            -   name: Delete old nightly assets
+                env:
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                run: |
+                    gh release view nightly --json assets --jq '.assets[].name' \
+                        | grep '^friendly-nightly-' \
+                        | xargs -r -I{} gh release delete-asset nightly {} -y
+
             -   name: Deploy Apk
                 uses: WebFreak001/deploy-nightly@v3.2.0
                 with:
@@ -61,10 +69,3 @@ jobs:
                     GH_TOKEN: ${{ secrets.GH_TOKEN }}
                 run: gh variable set BUILD_NUMBER --body "$BUILD_NUMBER"
 
-            -   name: Delete old nightly assets
-                env:
-                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-                run: |
-                    gh release view nightly --json assets --jq '.assets[].name' \
-                        | grep '^friendly-nightly-' \
-                        | xargs -r -I{} gh release delete-asset nightly {} -y
