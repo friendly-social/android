@@ -51,6 +51,7 @@ jobs:
                     release_id: 280899065
                     asset_path: app/build/outputs/apk/nightly/app-nightly.apk
                     asset_name: friendly-nightly-${{ env.BUILD_NUMBER }}.apk
+                    assets_names_regex: friendly-nightly-\d+\.apk
                     asset_content_type: application/zip
                     max_releases: 1
                     ignore_hash: true
