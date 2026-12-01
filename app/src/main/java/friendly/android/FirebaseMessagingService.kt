@@ -110,7 +110,7 @@ class FirebaseMessagingService :
         val title = R.string.notification_reply_from_title
         val post = notification.post
         if (post !is Plain) return
-        val text = post.text.string
+        val text = post.rich.markdown // TODO: entities support
         val nickname = post.owner.nickname
         val avatar = post.owner.avatar
         val intent = Intent(this, MainActivity::class.java).apply {

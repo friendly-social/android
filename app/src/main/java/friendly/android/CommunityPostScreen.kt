@@ -66,7 +66,7 @@ import friendly.query.QueryState
 import friendly.sdk.CommunityPostDescriptor
 import friendly.sdk.CommunityPostDetails
 import friendly.sdk.CommunityPostReply
-import friendly.sdk.CommunityPostText
+import friendly.sdk.CommunityPostRichPayload
 import kotlinx.coroutines.launch
 
 data class CommunityPostScreenUiState(val isReplySending: Boolean = false)
@@ -244,7 +244,7 @@ private fun CommunityPostScreenScaffold(
                     onSendClick = vm::sendReply,
                     onMaximizeClick = onMaximizeReplyFieldClick,
                     isSending = state.isReplySending,
-                    textValid = CommunityPostText
+                    textValid = CommunityPostRichPayload
                         .validate(vm.replyPostTextState.string),
                     modifier = Modifier
                         .padding(8.dp)
@@ -498,7 +498,7 @@ private suspend fun copyRawMarkdown(
 ) {
     clipboardManager.setClipEntry(
         label = "post raw markdown",
-        content = details.text.string,
+        content = details.rich.markdown, // TODO: entities support
     )
 }
 

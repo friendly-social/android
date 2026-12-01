@@ -1,7 +1,8 @@
 package friendly.android
 
 import friendly.sdk.CommunityPostDescriptor
-import friendly.sdk.CommunityPostText
+import friendly.sdk.CommunityPostPayload
+import friendly.sdk.CommunityPostRichPayload
 import friendly.sdk.FriendlyCommunityClient
 
 class CreatePostUseCase(
@@ -9,11 +10,23 @@ class CreatePostUseCase(
     private val authStorage: AuthStorage,
 ) {
     suspend operator fun invoke(
-        text: CommunityPostText,
+        text: String,
         replyTo: CommunityPostDescriptor?,
-    ): FriendlyCommunityClient.PostResult = client.post(
-        authorization = authStorage.getAuth(),
-        text = text,
-        replyTo = replyTo,
-    )
+    ): FriendlyCommunityClient.PostResult? {
+        return client.post(
+            authorization = authStorage.getAuth(),
+            payload = CommunityPostPayload(
+                rich = when (val rich = CommunityPostRichPayload.of(text)) {
+                    is CommunityPostRichPayload.Of.Fail -> return null
+                    is CommunityPostRichPayload.Of.Ok -> rich.payload
+                },
+                replyTo = replyTo?.let { descriptor ->
+                    CommunityPostPayload.ReplyTo(
+                        post = descriptor,
+                        continueThread = true,
+                    )
+                },
+            ),
+        )
+    }
 }

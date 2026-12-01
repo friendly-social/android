@@ -15,7 +15,7 @@ import friendly.query.query
 import friendly.query.save
 import friendly.sdk.CommunityPostDetails
 import friendly.sdk.CommunityPostReply
-import friendly.sdk.CommunityPostText
+import friendly.sdk.CommunityPostRichPayload
 import friendly.sdk.FileDescriptor
 import friendly.sdk.FriendlyClient
 import friendly.sdk.FriendlyCommunityClient
@@ -161,20 +161,21 @@ class CommunityPostScreenViewModel(
         client.files.getEndpoint(fileDescriptor).string.toUri()
 
     fun sendReply() {
-        val isPostTextValid =
-            CommunityPostText.validate(replyPostTextState.string)
+        val isPostTextValid = CommunityPostRichPayload
+            .validate(replyPostTextState.string)
         if (!isPostTextValid) return
 
         viewModelScope.launch {
             _state.update { it.copy(isReplySending = true) }
             val result = createPostUseCase(
-                text = CommunityPostText.orThrow(replyPostTextState.string),
+                text = replyPostTextState.string, // TODO: entities support
                 replyTo = route.descriptor.typed(),
             )
             when (result) {
                 is FriendlyCommunityClient.PostResult.IOError,
                 is NotFound,
                 is FriendlyCommunityClient.PostResult.ServerError,
+                is FriendlyCommunityClient.PostResult.EntityNotAllowed,
                 is FriendlyCommunityClient.PostResult.Unauthorized,
                 -> TODO()
 
@@ -183,6 +184,7 @@ class CommunityPostScreenViewModel(
                     // todo error handling must be here
                     query.refresh()
                 }
+                null -> TODO()
             }
             _state.update { it.copy(isReplySending = false) }
         }

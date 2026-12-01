@@ -67,7 +67,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
-import friendly.sdk.CommunityPostText
+import friendly.sdk.CommunityPostRichPayload
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -99,7 +99,8 @@ fun CreatePostDialog(
 
     BackHandler(
         enabled = !state.saved &&
-            CommunityPostText.validate(vm.postTextState.string),
+            CommunityPostRichPayload
+                .validate(vm.postTextState.string),
         onBack = { unsavedChangesDialog = true },
     )
 
@@ -327,7 +328,7 @@ private fun TopBar(
         OutlinedButton(
             onClick = vm::saveDraft,
             enabled = !state.saved &&
-                CommunityPostText.validate(vm.postTextState.string),
+                CommunityPostRichPayload.validate(vm.postTextState.string),
             contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         ) {
             Icon(
@@ -343,7 +344,8 @@ private fun TopBar(
         Spacer(Modifier.width(8.dp))
         Button(
             onClick = { vm.create(onCreate) },
-            enabled = CommunityPostText.validate(vm.postTextState.string),
+            enabled = CommunityPostRichPayload
+                .validate(vm.postTextState.string),
             contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         ) {
             if (state.isSending) {

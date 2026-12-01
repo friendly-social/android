@@ -1,6 +1,7 @@
 package friendly.android
 
-import friendly.sdk.CommunityPostText
+import friendly.sdk.CommunityPostRichPayload
 
-fun CommunityPostText.Companion.validate(string: String): Boolean =
-    string.length < CommunityPostText.MaxLength && string.isNotBlank()
+// TODO: replace this one with
+fun CommunityPostRichPayload.Companion.validate(string: String): Boolean =
+    string.length < CommunityPostRichPayload.MaxLength && string.isNotBlank()

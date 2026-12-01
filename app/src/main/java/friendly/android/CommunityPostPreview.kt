@@ -244,7 +244,7 @@ private fun MarkdownPreviewRenderer(
     val markdownState = rememberMarkdownState(
         retainState = true,
         immediate = true,
-        content = details.text.string,
+        content = details.rich.markdown, // TODO: entities support
     )
     FriendlyMarkdown(
         markdownState = markdownState,

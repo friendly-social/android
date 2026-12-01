@@ -389,7 +389,7 @@ fun IndirectReplyOnPlainPostActivityItem(
     modifier: Modifier = Modifier,
 ) {
     val poorMarkdown = rememberPoorMarkdown(
-        markdown = post.text.string,
+        markdown = post.rich.markdown, // TODO: entities support
         style = MaterialTheme.typography.bodyLarge,
     )
     ListItem(
@@ -461,7 +461,7 @@ private fun ReplyActivityListItem(
     modifier: Modifier,
 ) {
     val poorMarkdown = rememberPoorMarkdown(
-        markdown = details.post.text.string,
+        markdown = details.post.rich.markdown, // TODO: entities support
         style = MaterialTheme.typography.bodyLarge,
     )
     ListItem(

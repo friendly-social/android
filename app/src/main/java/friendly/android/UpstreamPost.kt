@@ -95,7 +95,7 @@ fun UpstreamPost(
                         val imageWidth = maxWidth
 
                         CommunityPostMarkdown(
-                            markdown = upstream.text.string,
+                            markdown = upstream.rich.markdown,
                             imageWidth = imageWidth,
                             onImageClick = onImageClick,
                             modifier = Modifier.fillMaxWidth(),

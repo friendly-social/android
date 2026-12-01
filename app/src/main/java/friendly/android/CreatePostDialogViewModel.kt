@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import friendly.android.FriendlyNavGraph.Home.CreatePostDialog
 import friendly.sdk.CommunityPostDescriptor
-import friendly.sdk.CommunityPostText
+import friendly.sdk.CommunityPostRichPayload
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -76,11 +76,11 @@ class CreatePostDialogViewModel(
     }
 
     fun create(onCreate: () -> Unit) {
-        if (CommunityPostText.validate(postTextState.string)) {
-            val text = CommunityPostText.orThrow(postTextState.string)
+        if (CommunityPostRichPayload.validate(postTextState.string)) {
             viewModelScope.launch {
                 _state.update { it.copy(isSending = true) }
-                create(text = text, replyTo = replyTo)
+                // TODO: introduce entities
+                create(text = postTextState.string, replyTo = replyTo)
                 draft.clear()
                 // todo do some events here
                 onCreate()

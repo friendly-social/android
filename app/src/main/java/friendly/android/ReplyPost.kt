@@ -150,7 +150,8 @@ private fun SingleReply(
                         val imageWidth = maxWidth
 
                         CommunityPostMarkdown(
-                            markdown = replyPost.text.string,
+                            // TODO: entities support
+                            markdown = replyPost.rich.markdown,
                             imageWidth = imageWidth,
                             onImageClick = onImageClick,
                             modifier = Modifier.fillMaxWidth(),
@@ -241,7 +242,7 @@ private fun ReplyThread(
                             val imageWidth = maxWidth
 
                             CommunityPostMarkdown(
-                                markdown = replyPost.text.string,
+                                markdown = replyPost.rich.markdown,
                                 imageWidth = imageWidth,
                                 onImageClick = onImageClick,
                                 modifier = Modifier.fillMaxWidth(),
