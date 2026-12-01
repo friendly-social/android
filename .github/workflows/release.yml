@@ -4,6 +4,8 @@ on:
     push:
         tags: [ '[0-9]*.[0-9]*.[0-9]*' ]
 
+concurrency: { group: build-number }
+
 jobs:
     build:
         permissions: "write-all"
@@ -25,18 +27,26 @@ jobs:
                 env:
                     KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
 
+            -   name: Read build number
+                run: echo "BUILD_NUMBER=$(( ${{ vars.BUILD_NUMBER || 0 }} + 1 ))" >> $GITHUB_ENV
+
             -   name: Build release with signing
-                run: ./gradlew assembleRelease
+                run: ./gradlew assembleRelease -PbuildNumber=$BUILD_NUMBER
                 env:
                     KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
                     KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
                     KEYSTORE_KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
 
             -   name: Rename APK
-                run: mv app/build/outputs/apk/release/app-release.apk friendly-${{ github.ref_name }}.apk
+                run: mv app/build/outputs/apk/release/app-release.apk friendly-${{ github.ref_name }}-$BUILD_NUMBER.apk
 
             -   name: Deploy Release
                 uses: softprops/action-gh-release@v2
                 with:
-                    files: friendly-${{ github.ref_name }}.apk
+                    files: friendly-${{ github.ref_name }}-${{ env.BUILD_NUMBER }}.apk
                     generate_release_notes: true
+
+            -   name: Bump build number
+                env:
+                    GH_TOKEN: ${{ secrets.GH_PAT }}
+                run: gh variable set BUILD_NUMBER --body "$BUILD_NUMBER"

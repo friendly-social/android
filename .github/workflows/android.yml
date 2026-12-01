@@ -3,9 +3,9 @@ name: Android CI
 on:
     push:
         branches: [ "main" ]
-    pull_request:
-        branches: [ "main" ]
     workflow_dispatch:
+
+concurrency: { group: build-number }
 
 jobs:
     build:
@@ -28,8 +28,11 @@ jobs:
                 env:
                     KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
 
+            -   name: Read build number
+                run: echo "BUILD_NUMBER=$(( ${{ vars.BUILD_NUMBER || 0 }} + 1 ))" >> $GITHUB_ENV
+
             -   name: Build nightly with signing
-                run: ./gradlew assembleNightly
+                run: ./gradlew assembleNightly -PbuildNumber=$BUILD_NUMBER
                 env:
                     KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
                     KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
@@ -47,7 +50,12 @@ jobs:
                     upload_url: https://uploads.github.com/repos/friendly-social/android/releases/280899065/assets{?name,label}
                     release_id: 280899065
                     asset_path: app/build/outputs/apk/nightly/app-nightly.apk
-                    asset_name: friendly-nightly.apk
+                    asset_name: friendly-nightly-${{ env.BUILD_NUMBER }}.apk
                     asset_content_type: application/zip
                     max_releases: 1
                     ignore_hash: true
+
+            -   name: Bump build number
+                env:
+                    GH_TOKEN: ${{ secrets.GH_PAT }}
+                run: gh variable set BUILD_NUMBER --body "$BUILD_NUMBER"
