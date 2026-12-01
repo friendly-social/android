@@ -60,3 +60,11 @@ jobs:
                 env:
                     GH_TOKEN: ${{ secrets.GH_TOKEN }}
                 run: gh variable set BUILD_NUMBER --body "$BUILD_NUMBER"
+
+            -   name: Delete old nightly assets
+                env:
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                run: |
+                    gh release view nightly --json assets --jq '.assets[].name' \
+                        | grep '^friendly-nightly-' \
+                        | xargs -r -I{} gh release delete-asset nightly {} -y
