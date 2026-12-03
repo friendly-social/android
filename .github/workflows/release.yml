@@ -48,5 +48,5 @@ jobs:
 
             -   name: Bump build number
                 env:
-                    GH_TOKEN: ${{ secrets.GH_PAT }}
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                 run: gh variable set BUILD_NUMBER --body "$BUILD_NUMBER"
