@@ -3,7 +3,13 @@ package friendly.android
 import android.Manifest.permission.POST_NOTIFICATIONS
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,28 +25,36 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+
+data class WelcomeScreenOtaState(val isLoadingOta: Boolean, val ota: OtaState?)
 
 @Composable
 fun WelcomeScreen(
     onSignIn: () -> Unit,
     onSignUp: () -> Unit,
+    onOta: () -> Unit,
     contentPadding: PaddingValues,
+    vm: WelcomeScreenViewModel,
     modifier: Modifier = Modifier,
 ) {
+    val otaState by vm.otaState.collectAsState()
     RequestNotificationsPermission()
-    Column(
+    Box(
         modifier = modifier
             .padding(contentPadding)
             .fillMaxSize(),
     ) {
         Column(
-            verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .fillMaxSize()
+                .align(Alignment.Center)
+                .fillMaxWidth()
                 .padding(32.dp),
         ) {
             Row(
@@ -84,6 +98,40 @@ fun WelcomeScreen(
                     Text(text = stringResource(R.string.sign_up))
                 }
             }
+        }
+        Ota(
+            otaState = otaState,
+            onOta = onOta,
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter),
+        )
+    }
+}
+
+@Composable
+private fun Ota(
+    otaState: WelcomeScreenOtaState,
+    onOta: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedContent(
+        transitionSpec = {
+            fadeIn(tween(300, delayMillis = 300)) togetherWith fadeOut(
+                tween(300),
+            )
+        },
+        targetState = otaState.ota,
+        modifier = modifier,
+    ) { targetState ->
+        if (targetState != null) {
+            OtaCard(
+                otaState = targetState,
+                onClick = onOta,
+                modifier = Modifier
+                    .padding(16.dp)
+                    .fillMaxWidth(),
+            )
         }
     }
 }

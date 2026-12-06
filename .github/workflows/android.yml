@@ -32,7 +32,7 @@ jobs:
                 run: echo "BUILD_NUMBER=$(( ${{ vars.BUILD_NUMBER || 0 }} + 1 ))" >> $GITHUB_ENV
 
             -   name: Build nightly with signing
-                run: ./gradlew assembleNightly -PbuildNumber=$BUILD_NUMBER
+                run: ./gradlew assembleNightly -PbuildNumber=$BUILD_NUMBER -Pota="nightly"
                 env:
                     KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
                     KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}

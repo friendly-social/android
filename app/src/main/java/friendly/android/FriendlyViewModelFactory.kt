@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.work.WorkManager
 import friendly.sdk.FriendlyClient
 import kotlin.reflect.KClass
 
@@ -24,6 +25,10 @@ class FriendlyViewModelFactory(
     private val postDraftStorage: PostDraftStorage,
     private val client: FriendlyClient,
     private val database: FriendlyDatabase,
+    private val workManager: WorkManager,
+    private val apkInstaller: ApkInstaller,
+    private val otaClient: OtaClient,
+    private val appSource: OtaAppSource,
 ) : ViewModelProvider.Factory {
 
     // todo refactor this thing
@@ -57,6 +62,7 @@ class FriendlyViewModelFactory(
                     selfProfileStorage = selfProfileStorage,
                     db = database,
                 ),
+                otaClient = otaClient,
             ) as T
         }
         val isEditProfileVm = modelClass == EditProfileScreenViewModel::class
@@ -166,6 +172,18 @@ class FriendlyViewModelFactory(
                 savedStateHandle = savedStateHandle,
                 create = createPostUseCase,
                 draft = postDraftStorage,
+            ) as T
+        }
+        if (modelClass == OtaScreenViewModel::class) {
+            return OtaScreenViewModel(
+                appSource = appSource,
+                workManager = workManager,
+                otaClient = otaClient,
+            ) as T
+        }
+        if (modelClass == WelcomeScreenViewModel::class) {
+            return WelcomeScreenViewModel(
+                otaClient = otaClient,
             ) as T
         }
         error("unknown viewmodel class")

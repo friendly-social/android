@@ -49,6 +49,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import friendly.android.OtaState.Nightly
+import friendly.android.OtaState.Stable
 import friendly.android.SelfProfileScreenUiState.Idle
 import friendly.query.QueryState
 import friendly.sdk.FileDescriptor
@@ -66,12 +68,16 @@ sealed interface SelfProfileScreenUiState {
 private val SelfProfileScreenUiState.isLoggingOut
     get() = (this as? Idle)?.isLoggingOut ?: false
 
+private val OtaState.hasPendingUpdate
+    get() = this is Stable.UpdateAvailable || this is Nightly.UpdateAvailable
+
 @Composable
 fun SelfProfileScreen(
     vm: SelfProfileScreenViewModel,
     onSignOut: () -> Unit,
     onEditProfileClick: (EditProfileRoute) -> Unit,
     onProfilePictureClick: (uri: String) -> Unit,
+    onOta: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues,
 ) {
@@ -87,6 +93,8 @@ fun SelfProfileScreen(
     val isRefreshing = remember(queryState) {
         queryState.fetch is Refreshing
     }
+
+    val otaState by vm.otaState.collectAsState()
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -119,6 +127,8 @@ fun SelfProfileScreen(
                     },
                     onSignOutClick = { signOutDialogVisible = true },
                     onLinkEmailClick = { linkEmailDialogVisible = true },
+                    onOta = onOta,
+                    otaState = otaState,
                     modifier = Modifier,
                 )
             },
@@ -155,6 +165,8 @@ private fun TopBar(
     onEditProfileClick: () -> Unit,
     onSignOutClick: () -> Unit,
     onLinkEmailClick: () -> Unit,
+    onOta: () -> Unit,
+    otaState: OtaState?,
     modifier: Modifier = Modifier,
 ) {
     TopAppBar(
@@ -166,6 +178,34 @@ private fun TopBar(
                         painter = painterResource(R.drawable.ic_edit_outlined),
                         contentDescription = null,
                     )
+                }
+            }
+
+            if (otaState != null) {
+                IconButton(onClick = onOta) {
+                    when (otaState.hasPendingUpdate) {
+                        true -> {
+                            BadgedBox(
+                                badge = { Badge() },
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        R.drawable.ic_downloading,
+                                    ),
+                                    contentDescription = null,
+                                )
+                            }
+                        }
+
+                        false -> {
+                            Icon(
+                                painter = painterResource(
+                                    R.drawable.ic_downloading,
+                                ),
+                                contentDescription = null,
+                            )
+                        }
+                    }
                 }
             }
 

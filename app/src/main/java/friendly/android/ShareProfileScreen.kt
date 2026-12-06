@@ -3,7 +3,6 @@ package friendly.android
 import android.content.ClipData
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
@@ -255,25 +253,13 @@ private fun QrCode(
         contentDescription = null,
         modifier = modifier
             .holdToCopy(
+                label = "share url",
                 string = state.shareUrl,
                 clipboardManager = clipboardManager,
                 scope = scope,
             ),
     )
 }
-
-private fun Modifier.holdToCopy(
-    string: String,
-    clipboardManager: Clipboard,
-    scope: CoroutineScope,
-): Modifier = this then Modifier
-    .pointerInput(Unit) {
-        detectTapGestures(
-            onLongPress = {
-                scope.launch { copyUrl(clipboardManager, string) }
-            },
-        )
-    }
 
 private suspend fun copyUrl(clipboardManager: Clipboard, url: String) {
     val entry = ClipEntry(ClipData.newPlainText("share url", url))

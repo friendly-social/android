@@ -167,4 +167,22 @@
     <string name="add">Add</string>
     <string name="mark_all_as_read">Mark all as read</string>
     <string name="see_friends_of_your_friends">See friends of your friends</string>
+    <string name="updates">Updates</string>
+    <string name="ota_app_source_nightly_channel_text">Your app was downloaded through the &lt;b>Nightly&lt;/b> channel. This build was made on commit with hash &lt;b>%1$s&lt;/b>. Build number is &lt;b>%2$s&lt;/b>.</string>
+    <string name="ota_app_source_stable_channel_text">Your app was downloaded through the &lt;b>Stable&lt;/b> channel. Version is &lt;b>%1$s&lt;/b>. Build number is &lt;b>%2$s&lt;/b>.</string>
+    <string name="ota_no_app_source_text">Your app doesn\'t have any release channel</string>
+    <string name="ota_update_size">Update size: &lt;b>%1$s&lt;/b></string>
+    <string name="ota_build_date">Build date: &lt;b>%1$s&lt;/b></string>
+    <string name="ota_build_commit">Build commit: &lt;b>%1$s&lt;/b></string>
+    <string name="ota_version">Version: &lt;b>%1$s&lt;/b></string>
+    <string name="check_again">Check again</string>
+    <string name="ota_new_version_available">New version available</string>
+    <string name="ota_download_failure">Download failure</string>
+    <string name="restart">Restart</string>
+    <string name="ota_download_finished">Download finished</string>
+    <string name="ota_you_can_install_update">You can install the update now</string>
+    <string name="install">Install</string>
+    <string name="ota_stable_latest_text">The app is at the latest version through the Stable channel</string>
+    <string name="ota_nightly_latest_text">The app is at the latest version through the Nightly channel</string>
+    <string name="download">Download</string>
 </resources>

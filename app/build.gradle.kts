@@ -10,6 +10,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+fun String?.asBuildConfigString() = this?.let { "\"$it\"" } ?: "null"
+
 android {
     namespace = "friendly.android"
 
@@ -24,6 +26,21 @@ android {
         }
         versionCode = 3
         versionName = "1.0"
+
+        val ota = providers.gradleProperty("ota").orNull ?: "none"
+        val buildNumber = providers.gradleProperty("buildNumber").orNull
+            ?.toIntOrNull()
+        val commit = providers.environmentVariable("GITHUB_SHA").orNull
+        val appVersion = providers.gradleProperty("appVersion").orNull
+
+        buildConfigField("String", "OTA", ota.asBuildConfigString())
+        buildConfigField(
+            "Integer",
+            "BUILD_NUMBER",
+            buildNumber?.toString() ?: "null",
+        )
+        buildConfigField("String", "COMMIT", commit.asBuildConfigString())
+        buildConfigField("String", "VERSION", appVersion.asBuildConfigString())
     }
 
     signingConfigs {
@@ -67,6 +84,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -105,6 +123,8 @@ dependencies {
     implementation(libs.ktor.logging)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.kotlinx.datetime)
+
+    implementation(libs.androidx.work)
 
     implementation(libs.friendly.sdk)
     implementation(projects.cards)

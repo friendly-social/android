@@ -5,13 +5,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.room.Room
+import androidx.work.WorkManager
 import friendly.sdk.FriendlyClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.ANDROID
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,6 +45,11 @@ class MainActivity : ComponentActivity() {
             .fallbackToDestructiveMigration(true)
             .build()
 
+        val apkInstaller = ApkInstaller(this.applicationContext)
+        val workManager = WorkManager.getInstance(applicationContext)
+        val appSource = extractAppSource().also {
+            println("ExtractedAppSource: $it")
+        }
         val viewModelFactory = FriendlyViewModelFactory(
             unlinkEmailUseCase = UnlinkEmailUseCase(
                 emailClient = client.email,
@@ -97,6 +106,24 @@ class MainActivity : ComponentActivity() {
             postDraftStorage = postDraftStorage,
             client = client,
             database = database,
+            workManager = workManager,
+            apkInstaller = apkInstaller,
+            otaClient = OtaClient(
+                appSource = appSource,
+                workManager = workManager,
+                ktorClient = HttpClient(CIO) {
+                    install(ContentNegotiation) {
+                        json(json = Json { ignoreUnknownKeys = true })
+                    }
+                    install(Logging) {
+                        logger = Logger.ANDROID
+                        level = LogLevel.HEADERS
+                    }
+                },
+                apkInstaller = apkInstaller,
+                context = this.applicationContext,
+            ),
+            appSource = appSource,
         )
 
         val authorization = authStorage.getAuthOrNull()
@@ -113,6 +140,38 @@ class MainActivity : ComponentActivity() {
                 hasFirstFriend = hasFirstFriend,
                 notificationDestination = notificationDestination,
             )
+        }
+    }
+
+    private fun extractAppSource(): OtaAppSource {
+        val ota: String = BuildConfig.OTA
+        val buildNumber: Int? = BuildConfig.BUILD_NUMBER
+        val commit: String? = BuildConfig.COMMIT
+        val version: String? = BuildConfig.VERSION
+        return when (ota) {
+            "nightly" -> {
+                OtaAppSource.Nightly(
+                    commit = commit
+                        ?.let(::CommitHash)
+                        ?: return None,
+                    buildNumber = buildNumber
+                        ?.let(BuildNumber::orThrow)
+                        ?: return None,
+                )
+            }
+
+            "stable" -> {
+                OtaAppSource.StableRelease(
+                    version = version
+                        ?.let(::FriendlyVersion)
+                        ?: return None,
+                    buildNumber = buildNumber
+                        ?.let(BuildNumber::orThrow)
+                        ?: return None,
+                )
+            }
+
+            else -> None
         }
     }
 }

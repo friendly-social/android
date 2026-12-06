@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -37,6 +38,7 @@ import friendly.android.FriendlyNavGraph.Home
 import friendly.android.FriendlyNavGraph.Home.EditProfile
 import friendly.android.FriendlyNavGraph.NavDestination
 import friendly.android.FriendlyNavGraph.NoFriendsBlockingScreen
+import friendly.android.FriendlyNavGraph.OtaSheet
 import friendly.android.FriendlyNavGraph.Registration
 import friendly.android.FriendlyNavGraph.SignIn
 import friendly.android.FriendlyNavGraph.Welcome
@@ -174,6 +176,9 @@ object FriendlyNavGraph {
 
     @Serializable
     data object NoFriendsBlockingScreen : NavDestination
+
+    @Serializable
+    data object OtaSheet : Home()
 }
 
 val EditProfileTypeMap = mapOf(
@@ -243,7 +248,11 @@ fun FriendlyNavGraph(
                 WelcomeScreen(
                     onSignIn = { navController.navigate(SignIn) },
                     onSignUp = { navController.navigate(Registration) },
+                    onOta = { navController.navigate(OtaSheet) },
                     contentPadding = contentPadding(Welcome),
+                    vm = viewModel<WelcomeScreenViewModel>(
+                        factory = viewModelFactory,
+                    ),
                     modifier = Modifier,
                 )
             }
@@ -561,6 +570,11 @@ fun FriendlyNavGraph(
                                 popUpTo(navController.graph.id)
                             }
                         },
+                        onOta = {
+                            navController.navigate(OtaSheet) {
+                                popUpTo(Home.SelfProfile)
+                            }
+                        },
                         onEditProfileClick = { route ->
                             navController.navigate(route)
                         },
@@ -751,6 +765,24 @@ fun FriendlyNavGraph(
                     contentPadding = contentPadding(AddFriendByToken),
                     modifier = Modifier,
                 )
+            }
+
+            dialog<OtaSheet> {
+                ModalBottomSheet(
+                    sheetState = rememberModalBottomSheetState(
+                        skipPartiallyExpanded = true,
+                    ),
+                    onDismissRequest = { navController.popBackStack() },
+                    modifier = Modifier,
+                ) {
+                    OtaScreen(
+                        vm = viewModel<OtaScreenViewModel>(
+                            factory = viewModelFactory,
+                        ),
+                        onDismiss = { navController.popBackStack() },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
 
             composable<NoFriendsBlockingScreen> {

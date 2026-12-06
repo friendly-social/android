@@ -8,16 +8,9 @@ import friendly.query.QueryClient
 import friendly.query.QueryFetchResult
 import friendly.query.QueryKey
 import friendly.query.query
-import friendly.sdk.Email
 import friendly.sdk.FileDescriptor
 import friendly.sdk.FriendlyClient
-import friendly.sdk.InterestList
-import friendly.sdk.Nickname
-import friendly.sdk.SocialLink
-import friendly.sdk.UserAccessHash
-import friendly.sdk.UserDescription
 import friendly.sdk.UserDetails
-import friendly.sdk.UserId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +32,7 @@ class SelfProfileScreenViewModel(
     private val logout: LogoutUseCase,
     private val client: FriendlyClient,
     private val db: FriendlyDatabase,
+    private val otaClient: OtaClient,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SelfProfileScreenVmState())
 
@@ -50,16 +44,19 @@ class SelfProfileScreenViewModel(
             initialValue = SelfProfileScreenUiState.Idle(false),
         )
 
-    data class UserProfile(
-        val nickname: Nickname,
-        val userId: UserId,
-        val userAccessHash: UserAccessHash?,
-        val description: UserDescription,
-        val avatar: Uri?,
-        val interests: InterestList,
-        val socialLink: SocialLink?,
-        val email: Email?,
-    )
+    private val _otaState = MutableStateFlow<OtaState?>(null)
+
+    val otaState: StateFlow<OtaState?> = _otaState
+        .stateIn(viewModelScope, Eagerly, null)
+
+    init {
+        viewModelScope.launch {
+            val newOtaState = otaClient.state()
+            if (newOtaState != null) {
+                _otaState.update { newOtaState }
+            }
+        }
+    }
 
     val queryClient = QueryClient<UserDetails>(
         cache = roomQueryCache(

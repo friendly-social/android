@@ -4,6 +4,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- DO NOT FORGET: Before turning allowBackup back to 'true',
          scan prefs usage and setup backup_rules.xml properly -->
@@ -47,6 +48,7 @@
                     android:scheme="friendly" />
             </intent-filter>
         </activity>
+
         <service
             android:name=".FirebaseMessagingService"
             android:exported="false">
@@ -54,6 +56,18 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <receiver
+            android:name=".InstallReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".PackageReplacedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
     </application>
 
