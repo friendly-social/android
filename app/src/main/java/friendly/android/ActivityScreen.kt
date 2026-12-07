@@ -35,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,7 @@ import friendly.sdk.ActivityDetails
 import friendly.sdk.CommunityPostDescriptor
 import friendly.sdk.CommunityPostDetails
 import friendly.sdk.FileDescriptor
+import friendly.sdk.UserDescriptor
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
@@ -54,6 +56,7 @@ fun ActivityScreen(
     vm: ActivityScreenViewModel,
     contentPadding: PaddingValues,
     onActivityClick: (CommunityPostDescriptor) -> Unit,
+    onProfileClick: (UserDescriptor) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val pullToRefreshState = rememberPullToRefreshState()
@@ -155,17 +158,21 @@ fun ActivityScreen(
                             onActivityClick = { activity ->
                                 vm.markRead(activity)
                                 when (activity) {
-                                    is IndirectReplies ->
-                                        onActivityClick(
-                                            activity.post.descriptor,
-                                        )
+                                    is IndirectReplies -> onActivityClick(
+                                        activity.post.descriptor,
+                                    )
 
-                                    is NewReply ->
-                                        onActivityClick(
-                                            activity.post.descriptor,
-                                        )
+                                    is NewReply -> onActivityClick(
+                                        activity.post.descriptor,
+                                    )
 
-                                    is NewRequest -> {}
+                                    is NewRequest -> onProfileClick(
+                                        activity.from.descriptor,
+                                    )
+
+                                    is Mention -> onActivityClick(
+                                        activity.post.descriptor,
+                                    )
                                 }
                             },
                             vm = vm,
@@ -285,6 +292,16 @@ fun ActivityDetails(
                 modifier = modifier,
             )
         }
+
+        is ActivityDetails.Mention -> {
+            MentionActivityListItem(
+                onActivityClick = onActivityClick,
+                details = details,
+                vm = vm,
+                itemContainerColor = itemContainerColor,
+                modifier = modifier,
+            )
+        }
     }
 }
 
@@ -351,6 +368,55 @@ private fun FriendRuquestText(details: ActivityDetails.NewRequest) {
         },
         maxLines = 3,
         overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun MentionActivityListItem(
+    onActivityClick: (ActivityDetails) -> Unit,
+    details: ActivityDetails.Mention,
+    vm: ActivityScreenViewModel,
+    itemContainerColor: Color,
+    modifier: Modifier,
+) {
+    ListItem(
+        onClick = { onActivityClick(details) },
+        leadingContent = {
+            UserAvatar(
+                nickname = details.post.owner.nickname,
+                userId = details.post.owner.id,
+                uri = details.post.owner.avatar?.let(vm::avatarUri),
+                style = Small,
+            )
+        },
+        trailingContent = {
+            RelativeTimestampText(instant = details.post.instant)
+        },
+        colors = ListItemDefaults.colors(
+            containerColor = itemContainerColor,
+        ),
+        content = {
+            val poorMarkdown = rememberPoorMarkdown(
+                markdown = details.post.rich.markdown, // TODO: entities support
+                style = MaterialTheme.typography.bodyLarge,
+            )
+
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                        append(details.post.owner.nickname.string)
+                    }
+                    append(" ")
+                    append(stringResource(R.string.mentioned_you))
+                    append(" \"")
+                    append(poorMarkdown)
+                    append("\"")
+                },
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        modifier = modifier,
     )
 }
 

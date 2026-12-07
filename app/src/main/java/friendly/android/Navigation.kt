@@ -477,6 +477,9 @@ fun FriendlyNavGraph(
                                 Home.CommunityPost(descriptor.serializable()),
                             )
                         },
+                        onProfileClick = { _ ->
+                            // TODO: introduce here descriptor-based typed nav
+                        },
                         contentPadding = contentPadding(Home.Activity),
                     )
                 }

@@ -19,6 +19,7 @@ import friendly.sdk.FileDescriptor
 import friendly.sdk.FriendlyClient
 import friendly.sdk.FriendlyNotificationsClient.DetailsResult
 import friendly.sdk.NotificationDetails
+import friendly.sdk.NotificationDetails.Mention
 import friendly.sdk.NotificationDetails.NewReply
 import friendly.sdk.NotificationDetails.NewRequest
 import friendly.sdk.NotificationId
@@ -76,6 +77,7 @@ class FirebaseMessagingService :
                 when (notification) {
                     is NewRequest -> showNewRequest(notification)
                     is NewReply -> showNewReply(notification)
+                    is Mention -> showNewMention(notification)
                 }
             }
         }
@@ -110,6 +112,40 @@ class FirebaseMessagingService :
         val title = R.string.notification_reply_from_title
         val post = notification.post
         if (post !is Plain) return
+        val text = post.rich.markdown // TODO: entities support
+        val nickname = post.owner.nickname
+        val avatar = post.owner.avatar
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK
+            putExtra(
+                NotificationDestinationExtra.EXTRAS_KEY,
+                NotificationDestinationExtra.Activity.raw(),
+            )
+        }
+        val pendingIntent = PendingIntent
+            .getActivity(
+                this,
+                0,
+                intent,
+                FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT,
+            )
+        val builder = Notification.Builder(this, channelId)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(title, nickname.string))
+            .setContentText(text)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+        if (avatar != null) {
+            builder.setLargeIcon(fetchAvatarBitmap(avatar))
+        }
+        val notificationId = NotificationsKit.getNextId()
+        notificationManager.notify(notificationId, builder.build())
+    }
+
+    private fun showNewMention(notification: Mention) {
+        val channelId = notificationManager.ensureNewRequestChannelId()
+        val title = R.string.notification_mention_from_title
+        val post = notification.post
         val text = post.rich.markdown // TODO: entities support
         val nickname = post.owner.nickname
         val avatar = post.owner.avatar
