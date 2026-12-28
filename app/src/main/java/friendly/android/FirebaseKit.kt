@@ -85,10 +85,12 @@ object FirebaseKit {
             val result = block()
             when (result) {
                 is Success -> break
+
                 is IOError -> {
                     delay(1.seconds)
                     continue
                 }
+
                 is ServerError -> {
                     delay(1.hours)
                     continue

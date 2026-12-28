@@ -16,7 +16,9 @@ class ConfirmLoginCodeUseCase(private val authClient: FriendlyAuthClient) {
     suspend operator fun invoke(email: Email, code: LoginCode): LoginResult =
         when (val loginResult = authClient.login(email, code)) {
             is IOError -> LoginResult.IOError
+
             is InvalidCode -> LoginResult.InvalidCode
+
             is ServerError -> LoginResult.ServerError
 
             is Success -> {

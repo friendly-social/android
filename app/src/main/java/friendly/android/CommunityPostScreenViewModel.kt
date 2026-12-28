@@ -184,6 +184,7 @@ class CommunityPostScreenViewModel(
                     // todo error handling must be here
                     query.refresh()
                 }
+
                 null -> TODO()
             }
             _state.update { it.copy(isReplySending = false) }

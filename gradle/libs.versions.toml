@@ -13,7 +13,7 @@ lifecycleRuntimeKtx = "2.11.1"
 activityCompose = "1.13.0"
 # Will use alpha version till the material3-expressive release
 composeBomAlpha = "2026.12.00"
-ktlint = "14.2.0"
+ktlint = "15.0.1"
 friendlySdk = "2026.4.18"
 navigation = "2.10.2"
 molecule = "2.3.0"

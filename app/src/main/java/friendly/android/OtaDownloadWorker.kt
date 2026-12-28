@@ -26,10 +26,10 @@ fun Context.createOtaApkPath(buildNumber: BuildNumber): Path =
 class OtaDownloadWorker(appContext: Context, params: WorkerParameters) :
     CoroutineWorker(appContext, params) {
     companion object {
-        const val KEY_URL = "URL"
-        const val KEY_FILE_SIZE = "FILE_SIZE"
-        const val KEY_BUILD_NUMBER = "BUILD_NUMBER"
-        const val KEY_PROGRESS = "PROGRESS"
+        const val KeyUrl = "URL"
+        const val KeyFileSize = "FILE_SIZE"
+        const val KeyBuildNumber = "BUILD_NUMBER"
+        const val KeyProgress = "PROGRESS"
 
         private val ktorClient = HttpClient(CIO) {
             install(HttpTimeout) {
@@ -46,14 +46,14 @@ class OtaDownloadWorker(appContext: Context, params: WorkerParameters) :
     override suspend fun doWork(): Result {
         if (runAttemptCount > 5) return Result.failure()
 
-        val url: String = inputData.getString(KEY_URL)
+        val url: String = inputData.getString(KeyUrl)
             ?: return Result.failure()
         val buildNumber: BuildNumber = inputData
-            .getInt(KEY_BUILD_NUMBER, -1)
+            .getInt(KeyBuildNumber, -1)
             .let(BuildNumber::orThrow)
 
         val fileSize = inputData
-            .getLong(KEY_FILE_SIZE, -1L)
+            .getLong(KeyFileSize, -1L)
             .takeIf { it > 0 }
 
         val finalFilePath = applicationContext.createOtaApkPath(buildNumber)
@@ -83,7 +83,7 @@ class OtaDownloadWorker(appContext: Context, params: WorkerParameters) :
                                 .transferTo(sink)
                             done += read
                             val progressData = workDataOf(
-                                KEY_PROGRESS to fraction(done),
+                                KeyProgress to fraction(done),
                             )
                             setProgress(progressData)
                         }

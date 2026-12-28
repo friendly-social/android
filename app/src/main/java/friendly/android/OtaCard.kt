@@ -151,11 +151,8 @@ fun OtaCard(
 
 private fun versionToCopy(otaState: OtaState): String = when (otaState) {
     is Nightly.Latest -> otaState.commitHash.string
-
     is Nightly.UpdateAvailable -> otaState.previousCommitHash.string
-
     is Stable.Latest -> otaState.version.string
-
     is Stable.UpdateAvailable -> otaState.previousVersion.string
 }
 

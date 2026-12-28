@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
         val hasFirstFriend = selfProfileStorage.getHasFirstFriend()
 
         val notificationDestination = intent.extras
-            ?.getString(NotificationDestinationExtra.EXTRAS_KEY)
+            ?.getString(NotificationDestinationExtra.ExtrasKey)
             ?.let(NotificationDestinationExtra::ofRaw)
 
         setContent {

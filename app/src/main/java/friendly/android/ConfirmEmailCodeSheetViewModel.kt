@@ -118,6 +118,7 @@ class ConfirmEmailCodeSheetViewModel(
                 is Failure -> {
                     _state.update { it.copy(codeVerificationFailed = true) }
                 }
+
                 is Success -> _events.emit(CodeConfirmationSuccess)
             }
 

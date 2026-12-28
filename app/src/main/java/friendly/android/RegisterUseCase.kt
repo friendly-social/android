@@ -34,6 +34,7 @@ class RegisterUseCase(
         )
         return when (authorizationResult) {
             is IOError -> RegistrationResult.NetworkError
+
             is ServerError -> RegistrationResult.ServerError
 
             is Success -> {

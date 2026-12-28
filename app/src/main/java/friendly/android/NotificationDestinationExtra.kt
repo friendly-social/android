@@ -12,7 +12,7 @@ sealed interface NotificationDestinationExtra {
     }
 
     companion object {
-        const val EXTRAS_KEY = "destination"
+        const val ExtrasKey = "destination"
 
         fun ofRaw(string: String): NotificationDestinationExtra =
             when (string) {

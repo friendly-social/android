@@ -174,16 +174,12 @@ private suspend fun snapBackIfOutsideOfBounds(
 
     val x = when {
         offset.value.x > halfWidth -> halfWidth
-
         offset.value.x < -halfWidth -> -halfWidth
-
         else -> null
     }
     val y = when {
         offset.value.y > halfHeight -> halfHeight
-
         offset.value.y < -halfHeight -> -halfHeight
-
         else -> null
     }
 

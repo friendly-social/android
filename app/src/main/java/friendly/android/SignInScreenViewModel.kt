@@ -82,6 +82,7 @@ class SignInScreenViewModel(
                         -> {
                             _events.emit(SnackbarEvent.SignInFailure)
                         }
+
                         is SignInUseCase.Result.Success -> {
                             _state.update { old -> old.copy(isLoading = false) }
                             _events.emit(SnackbarEvent.SignInSuccess)

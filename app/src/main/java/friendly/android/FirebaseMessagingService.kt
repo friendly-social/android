@@ -118,7 +118,7 @@ class FirebaseMessagingService :
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK
             putExtra(
-                NotificationDestinationExtra.EXTRAS_KEY,
+                NotificationDestinationExtra.ExtrasKey,
                 NotificationDestinationExtra.Activity.raw(),
             )
         }
@@ -152,7 +152,7 @@ class FirebaseMessagingService :
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK
             putExtra(
-                NotificationDestinationExtra.EXTRAS_KEY,
+                NotificationDestinationExtra.ExtrasKey,
                 NotificationDestinationExtra.Activity.raw(),
             )
         }
@@ -196,7 +196,7 @@ class FirebaseMessagingService :
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK
             putExtra(
-                NotificationDestinationExtra.EXTRAS_KEY,
+                NotificationDestinationExtra.ExtrasKey,
                 destination.raw(),
             )
         }

@@ -826,6 +826,7 @@ private fun determineInitialDestination(
     hasFirstFriend: Boolean,
 ): NavDestination = when (authorization) {
     null -> Welcome
+
     else -> {
         if (hasFirstFriend) {
             Home()

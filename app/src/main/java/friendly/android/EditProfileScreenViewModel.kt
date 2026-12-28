@@ -63,8 +63,11 @@ private data class EditProfileScreenVmState(
                 description = currentProfile.description,
                 avatar = when (val avatarState = currentProfile.avatar) {
                     is Initial -> AvatarUiState.Present(avatarState.uri)
+
                     is Uploaded -> AvatarUiState.Present(avatarState.uri)
+
                     is None -> AvatarUiState.Present(null)
+
                     is Uploading -> AvatarUiState.Uploading(
                         avatarState.percentage,
                     )

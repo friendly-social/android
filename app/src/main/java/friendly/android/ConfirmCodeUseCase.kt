@@ -25,6 +25,7 @@ class ConfirmCodeUseCase(
                 selfProfileStorage.storeEmail(email)
                 ConfirmationResult.Success
             }
+
             is IOError,
             is InvalidCode,
             is ServerError,

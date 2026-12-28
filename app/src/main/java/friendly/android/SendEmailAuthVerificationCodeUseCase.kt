@@ -23,6 +23,7 @@ class SendEmailAuthVerificationCodeUseCase(
             is EmailResult.ServerError,
             is EmailResult.UnknownEmail,
             -> VerificationResult.Failure
+
             is EmailResult.Success -> VerificationResult.Success
         }
     }

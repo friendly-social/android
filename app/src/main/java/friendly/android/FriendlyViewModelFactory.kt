@@ -172,6 +172,9 @@ class FriendlyViewModelFactory(
                 savedStateHandle = savedStateHandle,
                 create = createPostUseCase,
                 draft = postDraftStorage,
+                db = database,
+                authStorage = authStorage,
+                networkClient = client.network,
             ) as T
         }
         if (modelClass == OtaScreenViewModel::class) {

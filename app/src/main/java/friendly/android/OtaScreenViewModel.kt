@@ -109,10 +109,12 @@ class OtaScreenViewModel(
                     val newState: OtaDownloadingState =
                         when (workInfo.state) {
                             SUCCEEDED -> Done
+
                             CANCELLED, FAILED -> Failed
+
                             else -> {
                                 val progress = workInfo.progress.getFloat(
-                                    key = OtaDownloadWorker.KEY_PROGRESS,
+                                    key = OtaDownloadWorker.KeyProgress,
                                     defaultValue = 0f,
                                 )
                                 OtaDownloadingState.Running(
@@ -140,7 +142,9 @@ data class PendingUpdate(
 
 private fun OtaState.pendingUpdate(): PendingUpdate? = when (this) {
     is OtaState.Nightly.Latest -> null
+
     is OtaState.Stable.Latest -> null
+
     is OtaState.Stable.UpdateAvailable -> {
         PendingUpdate(
             updateFileSize = this.fileSize,

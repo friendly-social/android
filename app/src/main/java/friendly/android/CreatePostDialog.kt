@@ -21,28 +21,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.ExpandPolicy
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,35 +55,44 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle.State.STARTED
+import androidx.lifecycle.compose.rememberLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import friendly.sdk.CommunityPostRichPayload
+import friendly.sdk.UserDetails
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-data class CreatePostDialogUiState(val saved: Boolean, val isSending: Boolean)
+data class CreatePostDialogUiState(
+    val saved: Boolean,
+    val isSending: Boolean,
+    val usersToMention: List<UserDetails>,
+)
+
+sealed interface CreatePostDialogEvent {
+    data object UserMentionsResult : CreatePostDialogEvent
+}
+
+private sealed interface MentionSearchQueryAction {
+    data object ShowPopup : MentionSearchQueryAction
+
+    data object HidePopup : MentionSearchQueryAction
+
+    data class FuzzySearch(val query: String) : MentionSearchQueryAction
+}
 
 @Composable
 fun CreatePostDialog(
@@ -100,7 +107,18 @@ fun CreatePostDialog(
     val state by vm.state.collectAsState()
     val focusRequester = remember { FocusRequester() }
 
+    val lifecycleOwner = rememberLifecycleOwner()
+    var usersToMentionVisible by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(STARTED) {
+            vm.events.collect { event ->
+                when (event) {
+                    is UserMentionsResult -> usersToMentionVisible = true
+                }
+            }
+        }
+
         delay(150.milliseconds)
         focusRequester.requestFocus()
     }
@@ -164,6 +182,8 @@ fun CreatePostDialog(
                 .statusBarsPadding(),
         ) {
             ScreenContent(
+                usersToMentionVisible = usersToMentionVisible,
+                onUsersToMentionVisibility = { usersToMentionVisible = it },
                 onCreate = onPostCreated,
                 onFormatting = { formattingDialog = true },
                 onTryGoBack = {
@@ -266,6 +286,8 @@ private fun UnsavedChangesDialog(
 
 @Composable
 private fun ScreenContent(
+    usersToMentionVisible: Boolean,
+    onUsersToMentionVisibility: (Boolean) -> Unit,
     onTryGoBack: () -> Unit,
     onCreate: () -> Unit,
     onFormatting: () -> Unit,
@@ -275,6 +297,16 @@ private fun ScreenContent(
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
+    val richState = remember { RichCommunityPostTextFieldState() }
+
+    LaunchedEffect(richState.textState) {
+        handleUsersToMentionInlineSearch(
+            richState = richState,
+            vm = vm,
+            onUsersToMentionVisibility = onUsersToMentionVisibility,
+        )
+    }
+
     Box(
         modifier = modifier,
     ) {
@@ -297,21 +329,116 @@ private fun ScreenContent(
                     .padding(horizontal = 16.dp),
             ) {
                 PostTextField(
-                    vm = vm,
-                    state = fieldState,
+                    richState = richState,
                     focusRequester = focusRequester,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
                 )
+
+                AnimatedVisibility(
+                    visible = usersToMentionVisible,
+                    enter = None,
+                    exit = None,
+                ) {
+                    UsersToMentionPopUp(
+                        usersToMention = state.usersToMention,
+                        onUserPick = { userDetails ->
+                            onUsersToMentionVisibility(false)
+                            richState.insertMentionToSelection(
+                                nickname = userDetails.nickname,
+                                userDescriptor = userDetails.descriptor,
+                            )
+                        },
+                        modifier = Modifier.heightIn(max = 200.dp),
+                    )
+                }
             }
 
             Spacer(Modifier.height(48.dp))
         }
 
-        Toolbar(
-            onFormatting = onFormatting,
-            textFieldState = fieldState,
-            modifier = Modifier.align(BottomCenter),
-        )
+        Column(
+            modifier = Modifier
+                .align(BottomCenter),
+        ) {
+            Toolbar(
+                onFormatting = onFormatting,
+                textFieldState = fieldState,
+                modifier = Modifier,
+            )
+        }
+    }
+}
+
+private suspend fun handleUsersToMentionInlineSearch(
+    richState: RichCommunityPostTextFieldState,
+    vm: CreatePostDialogViewModel,
+    onUsersToMentionVisibility: (Boolean) -> Unit,
+) {
+    snapshotFlow {
+        val state = richState.textState
+
+        if (!state.selection.collapsed) return@snapshotFlow HidePopup
+
+        val selectionPosition = state.selection.start
+        val prefix = state.text.subSequence(0, state.selection.start)
+        val lastAtSignIndex = prefix.indexOfLast { it == '@' }
+
+        if (lastAtSignIndex == -1) return@snapshotFlow HidePopup
+
+        val possibleSearchQuery = state.text
+            .substring(
+                startIndex = lastAtSignIndex,
+                endIndex = selectionPosition,
+            )
+
+        val possibleSearchQueryValid = possibleSearchQuery
+            .drop(1)
+            .all { it != '@' && it != ' ' && it.code !in 0xE000..0xEFFF }
+
+        when (possibleSearchQuery.length) {
+            1 -> MentionSearchQueryAction.ShowPopup
+
+            else -> if (possibleSearchQueryValid) {
+                MentionSearchQueryAction.FuzzySearch(possibleSearchQuery)
+            } else {
+                MentionSearchQueryAction.HidePopup
+            }
+        }
+    }.collect { action: MentionSearchQueryAction ->
+        when (action) {
+            is FuzzySearch -> {
+                vm.onSearchUsers(action.query.drop(1))
+                onUsersToMentionVisibility(true)
+            }
+
+            is HidePopup -> {
+                onUsersToMentionVisibility(false)
+            }
+
+            is ShowPopup -> {
+                vm.onSearchAllUsers()
+                onUsersToMentionVisibility(true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun UsersToMentionPopUp(
+    usersToMention: List<UserDetails>,
+    onUserPick: (UserDetails) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+    ) {
+        items(usersToMention) { userDetails ->
+            ListItem(onClick = { onUserPick(userDetails) }) {
+                Text("@${userDetails.nickname.string}")
+            }
+        }
     }
 }
 
@@ -336,23 +463,24 @@ private fun TopBar(
             )
         }
         Spacer(Modifier.weight(1f))
-        OutlinedButton(
-            onClick = vm::saveDraft,
-            enabled = !state.saved &&
-                CommunityPostRichPayload.validate(vm.postTextState.string),
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_save_outlined),
-                contentDescription = null,
-                modifier = Modifier.size(
-                    ButtonDefaults.IconSize,
-                ),
-            )
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(stringResource(R.string.save_draft))
-        }
-        Spacer(Modifier.width(8.dp))
+        // TODO: introduce drafts support back with entities support
+//        OutlinedButton(
+//            onClick = vm::saveDraft,
+//            enabled = !state.saved &&
+//                CommunityPostRichPayload.validate(vm.postTextState.string),
+//            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+//        ) {
+//            Icon(
+//                painter = painterResource(R.drawable.ic_save_outlined),
+//                contentDescription = null,
+//                modifier = Modifier.size(
+//                    ButtonDefaults.IconSize,
+//                ),
+//            )
+//            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+//            Text(stringResource(R.string.save_draft))
+//        }
+//        Spacer(Modifier.width(8.dp))
         Button(
             onClick = { vm.create(onCreate) },
             enabled = CommunityPostRichPayload
@@ -381,24 +509,13 @@ private fun TopBar(
 
 @Composable
 private fun PostTextField(
-    vm: CreatePostDialogViewModel,
-    state: TextFieldState,
+    richState: RichCommunityPostTextFieldState,
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(state) {
-        snapshotFlow { state.text.toString() }
-            .drop(1)
-            .collect {
-                vm.onPostTextChange()
-            }
-    }
-
-    val richState = remember { RichCommunityPostTextFieldState() }
-
     RichCommunityPostTextField(
         state = richState,
-        modifier = modifier.focusRequester(focusRequester)
+        modifier = modifier.focusRequester(focusRequester),
     )
 }
 

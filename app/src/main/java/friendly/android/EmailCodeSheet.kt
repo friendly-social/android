@@ -52,7 +52,7 @@ private val EmailCodeSheetUiState.isCodeFieldError: Boolean
                 val isInvalid = !state.codeValid
                 val hasCorrectLength = state.code.length == 8
                 val codeVerificationFailed = state.codeVerificationFailed
-                isInvalid && hasCorrectLength || codeVerificationFailed
+                isInvalid && (hasCorrectLength || codeVerificationFailed)
             }
 
             is CodeVerifying -> false

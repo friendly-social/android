@@ -28,7 +28,9 @@ class SignInUseCase(
     suspend operator fun invoke(authorization: Authorization): Result =
         when (val detailsResult = usersClient.details(authorization)) {
             is IOError -> Result.IOError
+
             is ServerError -> Result.ServerError
+
             is Unauthorized -> Result.Unauthorized
 
             is FriendlyUsersClient.DetailsResult.Success -> {

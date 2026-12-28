@@ -52,9 +52,9 @@ class OtaClient(
         val request = OneTimeWorkRequestBuilder<OtaDownloadWorker>()
             .setInputData(
                 workDataOf(
-                    OtaDownloadWorker.KEY_URL to downloadUrl,
-                    OtaDownloadWorker.KEY_BUILD_NUMBER to buildNumber.int,
-                    OtaDownloadWorker.KEY_FILE_SIZE to fileSize,
+                    OtaDownloadWorker.KeyUrl to downloadUrl,
+                    OtaDownloadWorker.KeyBuildNumber to buildNumber.int,
+                    OtaDownloadWorker.KeyFileSize to fileSize,
                 ),
             )
             .setConstraints(

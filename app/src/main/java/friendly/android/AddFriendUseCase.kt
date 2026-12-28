@@ -21,6 +21,7 @@ class AddFriendUseCase(
                 selfProfileStorage.setHasFirstFriend()
                 result
             }
+
             else -> result
         }
     }

@@ -12,6 +12,10 @@ plugins {
 
 fun String?.asBuildConfigString() = this?.let { "\"$it\"" } ?: "null"
 
+ktlint {
+    version.set("2.0.0")
+}
+
 android {
     namespace = "friendly.android"
 
