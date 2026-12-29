@@ -118,7 +118,6 @@ fun CreatePostDialog(
                 }
             }
         }
-
         delay(150.milliseconds)
         focusRequester.requestFocus()
     }
@@ -395,7 +394,11 @@ private suspend fun handleUsersToMentionInlineSearch(
 
         val possibleSearchQueryValid = possibleSearchQuery
             .drop(1)
-            .all { it != '@' && it != ' ' && it.code !in 0xE000..0xEFFF }
+            .all {
+                val validCharacter = it != '@' && it != ' ' && it != '\n'
+                val isNotEntityCharacter = it.code !in 0xE000..0xEFFF
+                validCharacter && isNotEntityCharacter
+            }
 
         when (possibleSearchQuery.length) {
             1 -> MentionSearchQueryAction.ShowPopup
