@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.insert
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,7 +25,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.layout
@@ -38,13 +35,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import friendly.sdk.FileAccessHash
-import friendly.sdk.FileDescriptor
-import friendly.sdk.FileId
-import friendly.sdk.Nickname
-import friendly.sdk.UserAccessHash
-import friendly.sdk.UserDescriptor
-import friendly.sdk.UserId
 import kotlin.math.roundToInt
 
 @Composable
@@ -52,27 +42,6 @@ fun RichCommunityPostTextField(
     state: RichCommunityPostTextFieldState,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(Unit) {
-        val userDescriptor = UserDescriptor(
-            id = UserId(1337L),
-            accessHash = UserAccessHash.orThrow("A".repeat(256)),
-        )
-        state.appendMentionToEnd(
-            nickname = Nickname.orThrow("demndevel"),
-            userDescriptor = userDescriptor,
-        )
-        state.textState.edit { insert(length, "\n\nhi\n") }
-        state.appendImageToEnd(
-            fileDescriptor = FileDescriptor(
-                FileId(123L),
-                FileAccessHash.orThrow(
-                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                ),
-            ),
-            model = "https://avatars.githubusercontent.com/u/206518167",
-        )
-    }
-
     val scrollState = rememberScrollState()
 
     var textLayout by remember {
@@ -110,7 +79,7 @@ private fun TextFieldDecorator(
     innerField: @Composable () -> Unit,
 ) {
     val textState = state.textState
-    val mentionBackgroundColor = MaterialTheme.colorScheme.errorContainer
+    val mentionColor = MaterialTheme.colorScheme.primaryContainer
     val mentionBorderColor = MaterialTheme.colorScheme.error
 
     val projections = remember(textState.text) { state.projections() }
@@ -134,9 +103,7 @@ private fun TextFieldDecorator(
                                     is Mention -> drawMention(
                                         layout = layout,
                                         range = projection.range,
-                                        backgroundColor =
-                                        mentionBackgroundColor,
-                                        borderColor = mentionBorderColor,
+                                        backgroundColor = mentionColor,
                                     )
 
                                     is Image -> Unit
@@ -178,7 +145,6 @@ private fun DrawScope.drawMention(
     layout: TextLayoutResult,
     range: TextRange,
     backgroundColor: Color,
-    borderColor: Color,
 ) {
     if (range.collapsed) return
 
@@ -203,13 +169,6 @@ private fun DrawScope.drawMention(
             topLeft = bounds.topLeft,
             size = bounds.size,
             cornerRadius = corner,
-        )
-        drawRoundRect(
-            color = borderColor,
-            topLeft = bounds.topLeft,
-            size = bounds.size,
-            cornerRadius = corner,
-            style = Stroke(1.dp.toPx()),
         )
     }
 }
