@@ -104,6 +104,11 @@ class RichCommunityPostTextFieldState {
             )
         }.second
 
+    fun displayedEntities(): Map<Int, RichEntityContent> =
+        entitiesRegistry.filter {
+            textState.string.contains(entityChar(it.key))
+        }
+
     fun insertMentionToSelection(
         nickname: Nickname,
         userDescriptor: UserDescriptor,

@@ -29,4 +29,20 @@ class CreatePostUseCase(
             ),
         )
     }
+
+    suspend operator fun invoke(
+        payload: CommunityPostRichPayload,
+        replyTo: CommunityPostDescriptor?,
+    ): FriendlyCommunityClient.PostResult? = client.post(
+        authorization = authStorage.getAuth(),
+        payload = CommunityPostPayload(
+            rich = payload,
+            replyTo = replyTo?.let { descriptor ->
+                CommunityPostPayload.ReplyTo(
+                    post = descriptor,
+                    continueThread = true,
+                )
+            },
+        ),
+    )
 }

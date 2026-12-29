@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -73,6 +74,7 @@ import friendly.sdk.CommunityPostRichPayload
 import friendly.sdk.UserDetails
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -111,6 +113,12 @@ fun CreatePostDialog(
     var usersToMentionVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
+        snapshotFlow { vm.textState.string }
+            .drop(1)
+            .collect { vm.onPostTextChange() }
+    }
+
+    LaunchedEffect(Unit) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(STARTED) {
             vm.events.collect { event ->
                 when (event) {
@@ -122,15 +130,15 @@ fun CreatePostDialog(
         focusRequester.requestFocus()
     }
 
-    var unsavedChangesDialog by remember { mutableStateOf(false) }
+//    var unsavedChangesDialog by remember { mutableStateOf(false) }
     var formattingDialog by remember { mutableStateOf(false) }
 
-    BackHandler(
-        enabled = !state.saved &&
-            CommunityPostRichPayload
-                .validate(vm.postTextState.string),
-        onBack = { unsavedChangesDialog = true },
-    )
+//    BackHandler(
+//        enabled = !state.saved &&
+//            CommunityPostRichPayload
+//                .validate(vm.textState.string),
+//        onBack = { unsavedChangesDialog = true },
+//    )
 
     AnimatedVisibility(
         visible = formattingDialog,
@@ -141,17 +149,17 @@ fun CreatePostDialog(
         )
     }
 
-    AnimatedVisibility(
-        visible = unsavedChangesDialog,
-        exit = ExitTransition.None,
-    ) {
-        UnsavedChangesDialog(
-            vm = vm,
-            onVisibility = { unsavedChangesDialog = it },
-            onSave = vm::saveDraft,
-            onGoBack = onGoBack,
-        )
-    }
+//    AnimatedVisibility(
+//        visible = unsavedChangesDialog,
+//        exit = ExitTransition.None,
+//    ) {
+//        UnsavedChangesDialog(
+//            vm = vm,
+//            onVisibility = { unsavedChangesDialog = it },
+//            onSave = vm::saveDraft,
+//            onGoBack = onGoBack,
+//        )
+//    }
 
     with(sharedTransitionScope) {
         Surface(
@@ -186,15 +194,15 @@ fun CreatePostDialog(
                 onCreate = onPostCreated,
                 onFormatting = { formattingDialog = true },
                 onTryGoBack = {
-                    if (state.saved || vm.postTextState.text.isBlank()) {
+                    if (state.saved || vm.textState.text.isBlank()) {
                         onGoBack()
                     } else {
-                        unsavedChangesDialog = true
+//                        unsavedChangesDialog = true
                     }
                 },
                 state = state,
                 vm = vm,
-                fieldState = vm.postTextState,
+                fieldState = vm.textState,
                 focusRequester = focusRequester,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -296,11 +304,9 @@ private fun ScreenContent(
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
-    val richState = remember { RichCommunityPostTextFieldState() }
-
-    LaunchedEffect(richState.textState) {
+    LaunchedEffect(vm.textState) {
         handleUsersToMentionInlineSearch(
-            richState = richState,
+            richState = vm.richTextFieldState,
             vm = vm,
             onUsersToMentionVisibility = onUsersToMentionVisibility,
         )
@@ -328,7 +334,7 @@ private fun ScreenContent(
                     .padding(horizontal = 16.dp),
             ) {
                 PostTextField(
-                    richState = richState,
+                    richState = vm.richTextFieldState,
                     focusRequester = focusRequester,
                     modifier = Modifier
                         .weight(1f)
@@ -344,7 +350,7 @@ private fun ScreenContent(
                         usersToMention = state.usersToMention,
                         onUserPick = { userDetails ->
                             onUsersToMentionVisibility(false)
-                            richState.insertMentionToSelection(
+                            vm.richTextFieldState.insertMentionToSelection(
                                 nickname = userDetails.nickname,
                                 userDescriptor = userDetails.descriptor,
                             )
@@ -487,7 +493,7 @@ private fun TopBar(
         Button(
             onClick = { vm.create(onCreate) },
             enabled = CommunityPostRichPayload
-                .validate(vm.postTextState.string),
+                .validate(vm.textState.string),
             contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         ) {
             if (state.isSending) {

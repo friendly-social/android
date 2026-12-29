@@ -1,6 +1,5 @@
 package friendly.android
 
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,6 +14,8 @@ import friendly.sdk.CommunityPostDescriptor
 import friendly.sdk.CommunityPostRichPayload
 import friendly.sdk.FriendlyNetworkClient
 import friendly.sdk.NetworkDetails
+import friendly.sdk.RichEntityId
+import friendly.sdk.RichPayload
 import friendly.sdk.UserDetails
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,7 +58,8 @@ class CreatePostDialogViewModel(
 
     val initialText: String = draft.get() ?: ""
 
-    val postTextState = TextFieldState(initialText)
+    val richTextFieldState = RichCommunityPostTextFieldState()
+    val textState = richTextFieldState.textState
 
     private val _state = MutableStateFlow(
         CreatePostDialogVmState(
@@ -141,29 +143,66 @@ class CreatePostDialogViewModel(
     }
 
     fun onPostTextChange() {
-        if (postTextState.text.toString().isBlank()) {
+        if (textState.text.toString().isBlank()) {
             draft.clear()
         }
         _state.update { it.copy(saved = false) }
     }
 
-    fun saveDraft() {
-        draft.store(postTextState.text.toString())
-        _state.update { it.copy(saved = true) }
-    }
+//    fun saveDraft() {
+//        draft.store(postTextState.text.toString())
+//        _state.update { it.copy(saved = true) }
+//    }
 
     fun create(onCreate: () -> Unit) {
-        if (CommunityPostRichPayload.validate(postTextState.string)) {
+        if (CommunityPostRichPayload.validate(textState.string)) {
             viewModelScope.launch {
                 _state.update { it.copy(isSending = true) }
-                // TODO: introduce entities
-                create(text = postTextState.string, replyTo = replyTo)
                 draft.clear()
+                create(
+                    payload = buildCommunityPostRichPayload(
+                        richTextFieldState,
+                    ),
+                    replyTo = replyTo,
+                )
                 // todo do some events here
                 onCreate()
             }
         }
     }
+}
+
+private fun buildCommunityPostRichPayload(
+    richTextFieldState: RichCommunityPostTextFieldState,
+): CommunityPostRichPayload {
+    val displayedEntities = richTextFieldState.displayedEntities()
+    val rawTextFieldString = richTextFieldState.textState.string
+    val markdown = displayedEntities.keys
+        .fold(rawTextFieldString) { accumulated, entityId ->
+            val entityCharacter = (0xE000 + entityId).toChar()
+            accumulated.replace(
+                entityCharacter.toString(),
+                "![](friendly://entity?id=$entityId)",
+            )
+        }
+    val meow = displayedEntities
+        .map { [id, entity] ->
+            val richEntity = when (entity) {
+                is Image -> {
+                    TODO()
+                }
+
+                is Mention -> {
+                    RichPayload.Mention(entity.userDescriptor.id)
+                }
+            }
+            RichEntityId(id.toLong()) to richEntity
+        }
+        .toMap()
+    return CommunityPostRichPayload.orThrow(
+        markdown = markdown,
+        entities = meow,
+    )
 }
 
 private fun String.matchesFuzzy(query: String): Boolean {
