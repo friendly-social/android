@@ -1,6 +1,7 @@
 package friendly.android
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import friendly.sdk.CommunityPostDetails
 import friendly.sdk.FileDescriptor
+import friendly.sdk.UserDetails
 
 @Composable
 fun CommunityPostScreenMainPostContent(
@@ -153,6 +155,23 @@ private fun RootPost(
             Spacer(Modifier.width(8.dp))
 
             Column {
+                if (post.sharedBy.isNotEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.via),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        ForwardingPreviews(
+                            fileUri = fileUri,
+                            users = post.sharedBy,
+                        )
+                    }
+                    Spacer(Modifier.height(2.dp))
+                }
+
                 Text(
                     text = post.owner.nickname.string,
                     style = MaterialTheme.typography.labelLarge,
@@ -210,5 +229,33 @@ fun PrivatePostLabel(modifier: Modifier = Modifier) {
             contentDescription = null,
             modifier = Modifier.size(16.dp),
         )
+    }
+}
+
+@Composable
+private fun ForwardingPreviews(
+    users: List<UserDetails>,
+    fileUri: (FileDescriptor) -> Uri,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(
+            space = (-4).dp,
+            alignment = Alignment.CenterHorizontally,
+        ),
+        modifier = modifier,
+    ) {
+        for (user in users) {
+            UserAvatar(
+                userId = user.id,
+                nickname = user.nickname,
+                uri = user.avatar?.let(fileUri),
+                style = UserAvatarStyle(
+                    20.dp,
+                    noAvatarSize = 15.dp,
+                ),
+            )
+        }
     }
 }

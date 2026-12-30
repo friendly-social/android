@@ -1,7 +1,6 @@
 package friendly.android
 
 import android.net.Uri
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,9 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.mikepenz.markdown.model.rememberMarkdownState
 import friendly.sdk.CommunityPostDescriptor
 import friendly.sdk.CommunityPostDetails
 import friendly.sdk.UserDetails
@@ -115,52 +112,77 @@ private fun PlainPostViewer(
 
                 Spacer(Modifier.width(8.dp))
 
-                Text(
-                    text = details.owner.nickname.string,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                )
+                Column {
+                    if (details.sharedBy.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.via),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            ForwardingPreviews(
+                                vm = vm,
+                                users = details.sharedBy,
+                            )
+                        }
+                        Spacer(Modifier.height(2.dp))
+                    }
 
-                Spacer(Modifier.width(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = details.owner.nickname.string,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
 
-                Text("·", color = Color.Gray)
+                        Spacer(Modifier.width(4.dp))
 
-                Spacer(Modifier.width(4.dp))
+                        Text("·", color = Color.Gray)
 
-                RelativeTimestampText(
-                    instant = details.instant,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
+                        Spacer(Modifier.width(4.dp))
 
-                if (details.edited) {
-                    Spacer(Modifier.width(4.dp))
-                    Text("·", color = Color.Gray)
-                    Spacer(Modifier.width(4.dp))
+                        RelativeTimestampText(
+                            instant = details.instant,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
 
-                    Text(
-                        text = stringResource(R.string.edited),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
-                }
+                        if (details.edited) {
+                            Spacer(Modifier.width(4.dp))
+                            Text("·", color = Color.Gray)
+                            Spacer(Modifier.width(4.dp))
 
-                if (details.private) {
-                    Spacer(Modifier.width(4.dp))
-                    Text("·", color = Color.Gray)
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.private_post),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Icon(
-                        painter = painterResource(R.drawable.ic_lock_outlined),
-                        tint = MaterialTheme.colorScheme.secondary,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
+                            Text(
+                                text = stringResource(R.string.edited),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                        }
+
+                        if (details.private) {
+                            Spacer(Modifier.width(4.dp))
+                            Text("·", color = Color.Gray)
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.private_post),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                painter = painterResource(
+                                    R.drawable.ic_lock_outlined,
+                                ),
+                                tint = MaterialTheme.colorScheme.secondary,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -226,6 +248,34 @@ private fun PlainPostViewer(
         }
 
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun ForwardingPreviews(
+    users: List<UserDetails>,
+    vm: CommunityScreenViewModel,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(
+            space = (-4).dp,
+            alignment = Alignment.CenterHorizontally,
+        ),
+        modifier = modifier,
+    ) {
+        for (user in users) {
+            UserAvatar(
+                userId = user.id,
+                nickname = user.nickname,
+                uri = user.avatar?.let(vm::fileUri),
+                style = UserAvatarStyle(
+                    20.dp,
+                    noAvatarSize = 15.dp,
+                ),
+            )
+        }
     }
 }
 

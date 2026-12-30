@@ -191,4 +191,5 @@
     <string name="make_public">Make public</string>
     <string name="delete_post">Delete post</string>
     <string name="delete_post_text">This is an undoable action</string>
+    <string name="via">via</string>
 </resources>
