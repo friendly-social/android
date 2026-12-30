@@ -14,6 +14,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -95,7 +96,7 @@ fun FriendlyCommunityPostRichMarkdown(
                                     style = SpanStyle(
                                         color = mentionTextColor,
                                         background = mentionPillColor,
-
+                                        fontWeight = FontWeight.Bold,
                                     ),
                                 ),
                                 linkInteractionListener = {
@@ -103,7 +104,10 @@ fun FriendlyCommunityPostRichMarkdown(
                                 },
                             ),
                         ) {
-                            append("@${entity.user.nickname.string}")
+                            val nicknameString = entity.user.nickname.string
+                                .take(20)
+                                .replaceSpacesWithNbsp()
+                            append("@$nicknameString")
                         }
                         true
                     }
@@ -120,10 +124,10 @@ fun FriendlyCommunityPostRichMarkdown(
             remember {
                 ExtendedSpans(
                     RoundedCornerSpanPainter(
-                        cornerRadius = 12.sp,
+                        cornerRadius = 10.sp,
                         padding = RoundedCornerSpanPainter.TextPaddingValues(
-                            horizontal = 4.sp,
-                            vertical = 2.sp,
+                            horizontal = 3.sp,
+                            vertical = (0.3).sp,
                         ),
                     ),
                 )
@@ -154,7 +158,7 @@ fun FriendlyCommunityPostRichMarkdown(
             },
         ),
         animations = markdownAnimations(animateTextSize = { this }),
-        modifier = modifier.padding(horizontal = 4.dp),
+        modifier = modifier.padding(4.dp),
     )
 }
 

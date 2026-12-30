@@ -174,7 +174,7 @@ class RichCommunityPostTextFieldState {
 }
 
 private fun mentionLabelFromNickname(nickname: Nickname): String {
-    val nicknameString = nickname.string
+    val nicknameString = nickname.string.replaceSpacesWithNbsp()
     val nicknameLength = nicknameString.length
     val label = when {
         nicknameLength <= MaxMentionNicknameLength -> buildString {
