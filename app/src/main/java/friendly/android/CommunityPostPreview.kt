@@ -152,10 +152,10 @@ private fun PlainPostViewer(
             ) {
                 val imageWidth = maxWidth
                 Box {
-                    MarkdownPreviewRenderer(
-                        imageWidth = imageWidth,
-                        details = details,
+                    FriendlyCommunityPostRichMarkdown(
+                        richPayload = details.rich,
                         onImageClick = onImageClick,
+                        imageWidth = imageWidth,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = MaxPreviewHeight)
@@ -232,24 +232,4 @@ private fun ReplyPreviews(
             )
         }
     }
-}
-
-@Composable
-private fun MarkdownPreviewRenderer(
-    imageWidth: Dp,
-    details: CommunityPostDetails.Plain,
-    onImageClick: (url: String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val markdownState = rememberMarkdownState(
-        retainState = true,
-        immediate = true,
-        content = details.rich.markdown, // TODO: entities support
-    )
-    FriendlyMarkdown(
-        markdownState = markdownState,
-        onImageClick = onImageClick,
-        imageWidth = imageWidth,
-        modifier = modifier,
-    )
 }

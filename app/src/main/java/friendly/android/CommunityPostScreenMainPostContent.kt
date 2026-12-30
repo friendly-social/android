@@ -110,8 +110,8 @@ fun SegmentedListItemPost(
                     .fillMaxWidth(),
             ) {
                 val imageWidth = maxWidth
-                CommunityPostMarkdown(
-                    markdown = post.rich.markdown,
+                FriendlyCommunityPostRichMarkdown(
+                    richPayload = post.rich,
                     imageWidth = imageWidth,
                     onImageClick = onImageClick,
                     modifier = Modifier.fillMaxWidth(),
@@ -171,9 +171,8 @@ private fun RootPost(
                 .fillMaxWidth(),
         ) {
             val imageWidth = maxWidth
-
-            CommunityPostMarkdown(
-                markdown = post.rich.markdown, // TODO: entities support
+            FriendlyCommunityPostRichMarkdown(
+                richPayload = post.rich,
                 imageWidth = imageWidth,
                 onImageClick = onImageClick,
                 modifier = Modifier.fillMaxWidth(),
