@@ -31,7 +31,7 @@ jobs:
                 run: echo "BUILD_NUMBER=$(( ${{ vars.BUILD_NUMBER || 0 }} + 1 ))" >> $GITHUB_ENV
 
             -   name: Build release with signing
-                run: ./gradlew assembleRelease -PbuildNumber=$BUILD_NUMBER -Pota="stable" -PappVersion=$TAG
+                run: ./gradlew assembleStandaloneRelease -PbuildNumber=$BUILD_NUMBER -Pota="stable" -PappVersion=$TAG
                 env:
                     TAG: ${{ github.ref_name }}
                     KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -39,7 +39,7 @@ jobs:
                     KEYSTORE_KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
 
             -   name: Rename APK
-                run: mv app/build/outputs/apk/release/app-release.apk friendly-${{ github.ref_name }}-$BUILD_NUMBER.apk
+                run: mv app/build/outputs/apk/standalone/release/app-standalone-release.apk friendly-${{ github.ref_name }}-$BUILD_NUMBER.apk
 
             -   name: Deploy Release
                 uses: softprops/action-gh-release@v2

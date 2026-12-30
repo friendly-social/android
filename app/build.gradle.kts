@@ -28,7 +28,7 @@ android {
                 minorApiLevel = 2
             }
         }
-        versionCode = 3
+        versionCode = 5
         versionName = "1.0"
 
         val ota = providers.gradleProperty("ota").orNull ?: "none"
@@ -86,6 +86,18 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    flavorDimensions += "distribution"
+
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+        }
+        create("standalone") {
+            dimension = "distribution"
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

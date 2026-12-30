@@ -32,7 +32,7 @@ jobs:
                 run: echo "BUILD_NUMBER=$(( ${{ vars.BUILD_NUMBER || 0 }} + 1 ))" >> $GITHUB_ENV
 
             -   name: Build nightly with signing
-                run: ./gradlew assembleNightly -PbuildNumber=$BUILD_NUMBER -Pota="nightly"
+                run: ./gradlew assembleStandaloneNightly -PbuildNumber=$BUILD_NUMBER -Pota="nightly"
                 env:
                     KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
                     KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
@@ -42,7 +42,7 @@ jobs:
                 uses: actions/upload-artifact@v4
                 with:
                     name: android-app
-                    path: app/build/outputs/apk/nightly/app-nightly.apk
+                    path: app/build/outputs/apk/standalone/nightly/app-standalone-nightly.apk
 
             -   name: Delete old nightly assets
                 env:
@@ -57,7 +57,7 @@ jobs:
                 with:
                     upload_url: https://uploads.github.com/repos/friendly-social/android/releases/280899065/assets{?name,label}
                     release_id: 280899065
-                    asset_path: app/build/outputs/apk/nightly/app-nightly.apk
+                    asset_path: app/build/outputs/apk/standalone/nightly/app-standalone-nightly.apk
                     asset_name: friendly-nightly-${{ env.BUILD_NUMBER }}.apk
                     assets_names_regex: friendly-nightly-\d+\.apk
                     asset_content_type: application/zip
@@ -68,4 +68,3 @@ jobs:
                 env:
                     GH_TOKEN: ${{ secrets.GH_TOKEN }}
                 run: gh variable set BUILD_NUMBER --body "$BUILD_NUMBER"
-
