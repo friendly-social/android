@@ -5,24 +5,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily.Companion.Monospace
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import com.mikepenz.markdown.annotator.DefaultAnnotatorSettings
 import com.mikepenz.markdown.annotator.buildMarkdownAnnotatedString
 import com.mikepenz.markdown.model.MarkdownAnnotator
 import com.mikepenz.markdown.model.markdownAnnotator
+import friendly.sdk.RichDetails
+import friendly.sdk.RichEntityId
 import org.intellij.markdown.MarkdownElementTypes
+import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.findChildOfType
 import org.intellij.markdown.ast.getTextInNode
 
 @Composable
-fun rememberPoorMarkdown(markdown: String, style: TextStyle): AnnotatedString {
+fun rememberPoorMarkdown(
+    rich: RichDetails,
+    style: TextStyle,
+): AnnotatedString {
     val linkColor = MaterialTheme.colorScheme.primary
-    return remember(markdown, style, linkColor) {
-        markdown.buildMarkdownAnnotatedString(
+    val mentionTextColor = MaterialTheme.colorScheme.onBackground
+    val mentionPillColor = MaterialTheme.colorScheme.primaryContainer
+    return remember(rich.markdown, style, linkColor) {
+        rich.markdown.buildMarkdownAnnotatedString(
             style = style,
             annotatorSettings = DefaultAnnotatorSettings(
                 linkTextSpanStyle = TextLinkStyles(
@@ -30,14 +40,53 @@ fun rememberPoorMarkdown(markdown: String, style: TextStyle): AnnotatedString {
                 ),
                 codeSpanStyle = SpanStyle(fontFamily = Monospace),
                 highlightSpanStyle = SpanStyle(),
-                annotator = poorMarkdownAnnotator(linkColor),
+                annotator = poorMarkdownAnnotator(
+                    rich = rich,
+                    linkColor = linkColor,
+                    mentionTextColor = mentionTextColor,
+                    mentionPillColor = mentionPillColor,
+                ),
             ),
         )
     }
 }
 
-private fun poorMarkdownAnnotator(linkColor: Color): MarkdownAnnotator {
+private fun poorMarkdownAnnotator(
+    rich: RichDetails,
+    linkColor: Color,
+    mentionPillColor: Color,
+    mentionTextColor: Color,
+): MarkdownAnnotator {
     return markdownAnnotator { content, child ->
+        val entityId = child.entityId(content)
+        val entity = entityId
+            ?.let { rich.entities[it] }
+
+        when (val entity = entity) {
+            is RichDetails.Mention -> {
+                withLink(
+                    LinkAnnotation.Clickable(
+                        tag = "mention:${entity.user.id.long}",
+                        styles = TextLinkStyles(
+                            style = SpanStyle(
+                                color = mentionTextColor,
+                                background = mentionPillColor,
+                                fontWeight = Bold,
+                            ),
+                        ),
+                        linkInteractionListener = {},
+                    ),
+                ) {
+                    val nicknameString = entity.user.nickname.string
+                        .take(20)
+                        .replaceSpacesWithNbsp()
+                    append("@$nicknameString")
+                }
+            }
+
+            null -> Unit
+        }
+
         return@markdownAnnotator when (child.type) {
             MarkdownElementTypes.IMAGE -> {
                 withStyle(SpanStyle(color = linkColor)) {
@@ -63,4 +112,15 @@ private fun poorMarkdownAnnotator(linkColor: Color): MarkdownAnnotator {
             else -> false
         }
     }
+}
+
+private val entityPattern =
+    Regex("""!\[\]\(friendly://entity\?id=(\d+)\)""")
+
+private fun ASTNode.entityId(content: String): RichEntityId? {
+    if (type != MarkdownElementTypes.IMAGE) return null
+    val id = entityPattern
+        .matchEntire(content.substring(startOffset, endOffset))
+        ?.groupValues?.get(1)
+    return id?.toLong()?.let(::RichEntityId)
 }
