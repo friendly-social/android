@@ -1,6 +1,5 @@
 package friendly.android
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
@@ -296,13 +295,8 @@ private fun PreviewMarkdownParagraph(
             val imageData = transformer.transform(url)
 
             if (imageData != null) {
-                Image(
+                SquareImage(
                     painter = imageData.painter,
-                    contentDescription = imageData.contentDescription,
-                    alignment = imageData.alignment,
-                    contentScale = imageData.contentScale,
-                    alpha = imageData.alpha,
-                    colorFilter = imageData.colorFilter,
                     modifier = imageData.modifier
                         .clickable(onClick = { onImageClick(url) }),
                 )

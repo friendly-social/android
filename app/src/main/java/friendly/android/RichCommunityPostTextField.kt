@@ -1,7 +1,7 @@
 package friendly.android
 
+import android.net.Uri
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,12 +34,12 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import kotlin.math.roundToInt
 
 @Composable
 fun RichCommunityPostTextField(
     state: RichCommunityPostTextFieldState,
+    onImageClick: (Uri) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
@@ -65,6 +65,7 @@ fun RichCommunityPostTextField(
                 scrollState = scrollState,
                 textLayout = textLayout,
                 innerField = innerTextField,
+                onImageClick = onImageClick,
             )
         },
         modifier = modifier,
@@ -77,6 +78,7 @@ private fun TextFieldDecorator(
     scrollState: ScrollState,
     textLayout: () -> TextLayoutResult?,
     innerField: @Composable () -> Unit,
+    onImageClick: (Uri) -> Unit,
 ) {
     val textState = state.textState
     val mentionColor = MaterialTheme.colorScheme.primaryContainer
@@ -134,7 +136,7 @@ private fun TextFieldDecorator(
                 range = projection.range,
                 textLayout = textLayout,
                 scrollState = scrollState,
-                onClick = { /* … */ },
+                onClick = onImageClick,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -179,7 +181,7 @@ private fun ImageAttachmentOverlay(
     range: TextRange,
     textLayout: () -> TextLayoutResult?,
     scrollState: ScrollState,
-    onClick: () -> Unit,
+    onClick: (Uri) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(4.dp)
@@ -188,17 +190,12 @@ private fun ImageAttachmentOverlay(
         modifier
             .attachmentLayout(range, textLayout, scrollState)
             .clip(shape)
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.primary,
-                shape = shape,
-            )
-            .clickable(onClick = onClick),
+            .clickable(
+                onClick = { if (model is Uri) onClick(model) },
+            ),
     ) {
-        // TODO: use proper cropping mechanism, with blurring out the box frameworks
-        AsyncImage(
+        SquareAsyncImage(
             model = model,
-            contentDescription = null,
             modifier = Modifier.fillMaxSize(),
         )
     }

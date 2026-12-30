@@ -47,6 +47,53 @@ object ImageUploadUtils {
             ?: error("Failed to decode image")
         val rotatedBitmap = rotateBitmapIfNeeded(bitmap, rotationDegrees)
 
+        // TODO
+//        val croppedDimension = minOf(bitmap.width, bitmap.height)
+//        val croppedBitmap = Bitmap.createBitmap(
+//            rotatedBitmap,
+//            0,
+//            0,
+//            croppedDimension,
+//            croppedDimension,
+//        )
+//        val scaledBitmap = rotatedBitmap
+//            .scale(NewAvatarDimension, NewAvatarDimension)
+
+        val outputStream = ByteArrayOutputStream()
+        var quality = StartQuality
+        do {
+            outputStream.reset()
+            rotatedBitmap.compress(
+                Bitmap.CompressFormat.JPEG,
+                quality,
+                outputStream,
+            )
+            quality -= QualityStep
+        } while (outputStream.size() > MaxAvatarSize && quality > MinQuality)
+
+        return CompressedImage(outputStream.toByteArray())
+    }
+
+    /**
+     * Returns [InputStream] of an adjusted image: properly scaled and
+     * compressed image
+     */
+    fun compressedSquareImage(
+        contentResolver: ContentResolver,
+        uri: Uri,
+    ): CompressedImage {
+        val inputStream = contentResolver.openInputStream(uri)
+
+        /* Extract EXIF metadata to fix orientation issues.
+         * Some device cameras save images rotated sideways alongside an EXIF orientation flag
+         * rather than encoding the physical pixel array right-side up.
+         */
+        val rotationDegrees = getRotationDegrees(uri, contentResolver)
+
+        val bitmap = BitmapFactory.decodeStream(inputStream)
+            ?: error("Failed to decode image")
+        val rotatedBitmap = rotateBitmapIfNeeded(bitmap, rotationDegrees)
+
         val croppedDimension = minOf(bitmap.width, bitmap.height)
         val croppedBitmap = Bitmap.createBitmap(
             rotatedBitmap,

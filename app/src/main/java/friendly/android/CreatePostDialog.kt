@@ -110,6 +110,7 @@ fun CreatePostDialog(
     animatedContentScope: AnimatedContentScope,
     contentPadding: PaddingValues,
     onPostCreated: () -> Unit,
+    onImageClick: (Uri) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by vm.state.collectAsState()
@@ -224,6 +225,7 @@ fun CreatePostDialog(
                     )
                     pickMedia.launch(pickRequest)
                 },
+                onImageClick = onImageClick,
                 state = state,
                 vm = vm,
                 fieldState = vm.textState,
@@ -324,6 +326,7 @@ private fun ScreenContent(
     onFormatting: () -> Unit,
     onPrivateToggle: () -> Unit,
     onPickMedia: () -> Unit,
+    onImageClick: (Uri) -> Unit,
     privateToggleVisible: Boolean,
     state: CreatePostDialogUiState,
     vm: CreatePostDialogViewModel,
@@ -363,6 +366,7 @@ private fun ScreenContent(
                 PostTextField(
                     richState = vm.richTextFieldState,
                     focusRequester = focusRequester,
+                    onImageClick = onImageClick,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
@@ -551,10 +555,12 @@ private fun TopBar(
 private fun PostTextField(
     richState: RichCommunityPostTextFieldState,
     focusRequester: FocusRequester,
+    onImageClick: (Uri) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     RichCommunityPostTextField(
         state = richState,
+        onImageClick = onImageClick,
         modifier = modifier.focusRequester(focusRequester),
     )
 }

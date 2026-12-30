@@ -718,6 +718,13 @@ fun FriendlyNavGraph(
                                 ?.set(key = PostCreatedStateKey, value = true)
                             navController.popBackStack()
                         },
+                        onImageClick = { uri ->
+                            navController.navigate(
+                                route = Home.PictureViewerDialog(
+                                    uri.toString(),
+                                ),
+                            )
+                        },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedContentScope = this@composable,
                         contentPadding = contentPadding(route),

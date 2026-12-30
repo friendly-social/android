@@ -24,7 +24,7 @@ class AvatarUploadUseCase(
         block: suspend (Flow<UploadingPercentage>) -> Unit,
     ): UploadFileResult {
         val compressedImage = ImageUploadUtils
-            .compressedImage(contentResolver, uri)
+            .compressedSquareImage(contentResolver, uri)
         val fileSize = compressedImage.size.toLong()
         val fileName = ImageUploadUtils.fileName(contentResolver, uri)
 
