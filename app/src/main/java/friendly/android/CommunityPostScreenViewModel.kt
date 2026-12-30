@@ -7,6 +7,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.toRoute
 import friendly.query.QueryClient
 import friendly.query.QueryFetchResult
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -93,6 +95,20 @@ class CommunityPostScreenViewModel(
             }
         },
     )
+
+    val postCreatedByUser = query.data
+        .mapNotNull { data ->
+            val auth = authStorage.getAuth()
+            val postDetails = data.item ?: return@mapNotNull null
+            return@mapNotNull when (val details = postDetails.details) {
+                is Deleted -> return@mapNotNull null
+
+                is Plain -> {
+                    details.owner.id == auth.id
+                }
+            }
+        }
+        .stateIn(viewModelScope, Eagerly, false)
 
     init {
         viewModelScope.launch {
@@ -193,5 +209,29 @@ class CommunityPostScreenViewModel(
 
     fun onUserReplied() {
         query.refresh()
+    }
+
+    fun deletePost(onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            val postId = route.descriptor.id
+            val result = client.community.delete(
+                authorization = authStorage.getAuth(),
+                id = postId.typed(),
+            )
+            when (result) {
+                is IOError,
+                is NotFound,
+                is ServerError,
+                is Unauthorized,
+                -> {
+                    // TODO: fire some unsuccess event here
+                }
+
+                is Success -> {
+                    query.refresh()
+                    onSuccess()
+                }
+            }
+        }
     }
 }

@@ -463,7 +463,17 @@ fun FriendlyNavGraph(
                             )
                             navController.navigate(route)
                         },
-                        onBack = { navController.popBackStack() },
+                        onBack = { refreshFeed ->
+                            if (refreshFeed) {
+                                navController.previousBackStackEntry
+                                    ?.savedStateHandle
+                                    ?.set(
+                                        key = PostCreatedStateKey,
+                                        value = true,
+                                    )
+                            }
+                            navController.popBackStack()
+                        },
                     )
                 }
 

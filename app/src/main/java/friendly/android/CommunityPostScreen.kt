@@ -5,11 +5,13 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
@@ -25,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -37,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -78,7 +82,7 @@ fun CommunityPostScreen(
     animatedContentScope: AnimatedContentScope,
     contentPadding: PaddingValues,
     onPostClick: (CommunityPostDescriptor) -> Unit,
-    onBack: () -> Unit,
+    onBack: (refreshFeed: Boolean) -> Unit,
     onImageClick: (String) -> Unit,
     onMaximizeReplyFieldClick: (CommunityPostDescriptor) -> Unit,
     modifier: Modifier = Modifier,
@@ -125,7 +129,7 @@ private fun Content(
     post: CommunityPost,
     postState: QueryState<CommunityPost>,
     onPostClick: (CommunityPostDescriptor) -> Unit,
-    onBack: () -> Unit,
+    onBack: (refreshFeed: Boolean) -> Unit,
     onImageClick: (String) -> Unit,
     onMaximizeReplyFieldClick: () -> Unit,
     sharedTransitionScope: SharedTransitionScope,
@@ -148,6 +152,10 @@ private fun Content(
     val isLoading = remember(postState.fetch) {
         postState.fetch is Loading
     }
+
+    val postCreatedByUser by vm.postCreatedByUser.collectAsState()
+
+    var deletePostDialogVisible by remember { mutableStateOf(false) }
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -179,6 +187,15 @@ private fun Content(
             sharedTransitionScope = sharedTransitionScope,
             animatedContentScope = animatedContentScope,
             onMaximizeReplyFieldClick = onMaximizeReplyFieldClick,
+            deletePostDialogVisible = deletePostDialogVisible,
+            onDeletePostDialogVisible = {
+                deletePostDialogVisible = it
+            },
+            onDeletePostSuccess = {
+                deletePostDialogVisible = false
+                onBack(true)
+            },
+            postCreatedByUser = postCreatedByUser,
             vm = vm,
             modifier = Modifier.fillMaxSize(),
         )
@@ -193,11 +210,15 @@ private fun CommunityPostScreenScaffold(
     state: CommunityPostScreenUiState,
     post: CommunityPost,
     onPostClick: (CommunityPostDescriptor) -> Unit,
-    onBack: () -> Unit,
+    onBack: (Boolean) -> Unit,
     onImageClick: (String) -> Unit,
     onMaximizeReplyFieldClick: () -> Unit,
+    deletePostDialogVisible: Boolean,
+    onDeletePostDialogVisible: (Boolean) -> Unit,
+    onDeletePostSuccess: () -> Unit,
     sharedTransitionScope: SharedTransitionScope,
     animatedContentScope: AnimatedContentScope,
+    postCreatedByUser: Boolean,
     vm: CommunityPostScreenViewModel,
     modifier: Modifier = Modifier,
 ) {
@@ -206,8 +227,10 @@ private fun CommunityPostScreenScaffold(
             TopAppBar(
                 post = post,
                 onBack = onBack,
-                modifier = Modifier,
+                showDeletePostDialog = { onDeletePostDialogVisible(true) },
+                postCreatedByUser = postCreatedByUser,
                 scrollBehavior = topAppBarBehavior,
+                modifier = Modifier,
             )
         },
         modifier = modifier,
@@ -227,6 +250,13 @@ private fun CommunityPostScreenScaffold(
                     .fillMaxSize()
                     .padding(horizontal = 16.dp)
                     .nestedScroll(topAppBarBehavior.nestedScrollConnection),
+            )
+
+            DeletePostDialogVisible(
+                visible = deletePostDialogVisible,
+                onDismiss = { onDeletePostDialogVisible(false) },
+                onDeletePostSuccess = onDeletePostSuccess,
+                vm = vm,
             )
 
             AnimatedVisibility(
@@ -270,6 +300,47 @@ private fun CommunityPostScreenScaffold(
                 )
             }
         }
+    }
+}
+
+@Composable
+fun DeletePostDialogVisible(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    onDeletePostSuccess: () -> Unit,
+    vm: CommunityPostScreenViewModel,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn() + expandIn(),
+        exit = ExitTransition.None,
+    ) {
+        AlertDialog(
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete),
+                    contentDescription = null,
+                )
+            },
+            title = { Text(stringResource(R.string.delete_post)) },
+            text = { Text(stringResource(R.string.delete_post_text)) },
+            onDismissRequest = onDismiss,
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDismiss()
+                        vm.deletePost(onDeletePostSuccess)
+                    },
+                ) {
+                    Text(stringResource(R.string.delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
 
@@ -365,15 +436,17 @@ private fun CommunityPostReply.listKey(): Long {
 @Composable
 private fun TopAppBar(
     post: CommunityPost,
-    onBack: () -> Unit,
+    onBack: (refreshFeed: Boolean) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
+    showDeletePostDialog: () -> Unit,
+    postCreatedByUser: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var dropdownMenuExpanded by remember { mutableStateOf(false) }
     TopAppBar(
         navigationIcon = {
             IconButton(
-                onClick = onBack,
+                onClick = { onBack(false) },
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_back),
@@ -396,6 +469,8 @@ private fun TopAppBar(
                 PostActionsDropdownMenu(
                     post = post,
                     expanded = dropdownMenuExpanded,
+                    showDeletePostDialog = showDeletePostDialog,
+                    postCreatedByUser = postCreatedByUser,
                     onDismissRequest = { dropdownMenuExpanded = false },
                 )
             }
@@ -409,7 +484,9 @@ private fun TopAppBar(
 private fun PostActionsDropdownMenu(
     post: CommunityPost,
     expanded: Boolean,
+    postCreatedByUser: Boolean,
     onDismissRequest: () -> Unit,
+    showDeletePostDialog: () -> Unit,
 ) {
     val clipboardManager = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -489,6 +566,22 @@ private fun PostActionsDropdownMenu(
                 onDismissRequest()
             },
         )
+        if (postCreatedByUser) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.delete_post)) },
+                trailingContent = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_delete),
+                        contentDescription = null,
+                    )
+                },
+                shape = MenuDefaults.itemShape(2, 4).shape,
+                onClick = {
+                    showDeletePostDialog()
+                    onDismissRequest()
+                },
+            )
+        }
     }
 }
 

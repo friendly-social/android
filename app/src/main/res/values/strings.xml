@@ -149,7 +149,6 @@
     <string name="attach_media">Attach media</string>
     <string name="unsaved_post_title">Unsaved post</string>
     <string name="unsaved_post_text">Your post won\'t be saved, but you can the draft</string>
-    <string name="exita">Delete</string>
     <string name="delete">Delete</string>
     <string name="keep_saved_draft">Keep saved draft</string>
     <string name="preview">Preview</string>
@@ -190,4 +189,6 @@
     <string name="private_post">private</string>
     <string name="make_private">Make private</string>
     <string name="make_public">Make public</string>
+    <string name="delete_post">Delete post</string>
+    <string name="delete_post_text">This is an undoable action</string>
 </resources>
