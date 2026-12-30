@@ -212,13 +212,7 @@ fun CreatePostDialog(
                 onFormatting = { formattingDialog = true },
                 onPrivateToggle = { vm.togglePostPrivacy() },
                 privateToggleVisible = privateToggleVisible,
-                onTryGoBack = {
-                    if (state.saved || vm.textState.text.isBlank()) {
-                        onGoBack()
-                    } else {
-//                        unsavedChangesDialog = true
-                    }
-                },
+                onTryGoBack = onGoBack,
                 onPickMedia = {
                     val pickRequest = PickVisualMediaRequest(
                         mediaType = PickVisualMedia.ImageOnly,
