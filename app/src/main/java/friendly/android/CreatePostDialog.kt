@@ -82,6 +82,7 @@ data class CreatePostDialogUiState(
     val saved: Boolean,
     val isSending: Boolean,
     val usersToMention: List<UserDetails>,
+    val private: Boolean,
 )
 
 sealed interface CreatePostDialogEvent {
@@ -111,6 +112,11 @@ fun CreatePostDialog(
 
     val lifecycleOwner = rememberLifecycleOwner()
     var usersToMentionVisible by remember { mutableStateOf(false) }
+    val privateToggleVisible = remember(
+        vm.richTextFieldState.textState.string,
+    ) {
+        vm.richTextFieldState.displayedEntities().values.any { it is Mention }
+    }
 
     LaunchedEffect(Unit) {
         snapshotFlow { vm.textState.string }
@@ -193,6 +199,8 @@ fun CreatePostDialog(
                 onUsersToMentionVisibility = { usersToMentionVisible = it },
                 onCreate = onPostCreated,
                 onFormatting = { formattingDialog = true },
+                onPrivateToggle = { vm.togglePostPrivacy() },
+                privateToggleVisible = privateToggleVisible,
                 onTryGoBack = {
                     if (state.saved || vm.textState.text.isBlank()) {
                         onGoBack()
@@ -298,6 +306,8 @@ private fun ScreenContent(
     onTryGoBack: () -> Unit,
     onCreate: () -> Unit,
     onFormatting: () -> Unit,
+    onPrivateToggle: () -> Unit,
+    privateToggleVisible: Boolean,
     state: CreatePostDialogUiState,
     vm: CreatePostDialogViewModel,
     fieldState: TextFieldState,
@@ -369,6 +379,9 @@ private fun ScreenContent(
         ) {
             Toolbar(
                 onFormatting = onFormatting,
+                onPrivateToggle = onPrivateToggle,
+                privateToggleVisible = privateToggleVisible,
+                state = state,
                 textFieldState = fieldState,
                 modifier = Modifier,
             )
@@ -531,7 +544,10 @@ private fun PostTextField(
 @Composable
 private fun Toolbar(
     textFieldState: TextFieldState,
+    state: CreatePostDialogUiState,
     onFormatting: () -> Unit,
+    onPrivateToggle: () -> Unit,
+    privateToggleVisible: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -569,6 +585,38 @@ private fun Toolbar(
                 Text(stringResource(R.string.formatting))
             }
             Spacer(Modifier.width(4.dp))
+            if (privateToggleVisible) {
+                val buttonColors = when (state.private) {
+                    true -> ButtonDefaults.buttonColors()
+                    false -> ButtonDefaults.elevatedButtonColors()
+                }
+                val buttonIcon = when (state.private) {
+                    true -> painterResource(R.drawable.ic_lock_filled)
+                    false -> painterResource(R.drawable.ic_lock_outlined)
+                }
+                val buttonText = when (state.private) {
+                    true -> stringResource(R.string.make_public)
+                    false -> stringResource(R.string.make_private)
+                }
+                Button(
+                    onClick = onPrivateToggle,
+                    colors = buttonColors,
+                    contentPadding = ButtonDefaults.ExtraSmallContentPadding,
+                    modifier = Modifier
+                        .height(ButtonDefaults.ExtraSmallContainerHeight),
+                ) {
+                    Icon(
+                        painter = buttonIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(
+                            ButtonDefaults.ExtraSmallIconSize,
+                        ),
+                    )
+                    Spacer(Modifier.width(ButtonDefaults.ExtraSmallIconSpacing))
+                    Text(buttonText)
+                }
+                Spacer(Modifier.width(4.dp))
+            }
             Button(
                 onClick = {
                     copyToClipboardIn(

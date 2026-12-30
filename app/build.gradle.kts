@@ -125,6 +125,9 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.alexzhirkevich.qrose)
     implementation(libs.ktor.logging)
+    implementation(libs.ktor.cio)
+    implementation(libs.ktor.content.negotiation)
+    implementation(libs.ktor.serialization.json)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.kotlinx.datetime)
 

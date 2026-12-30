@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import friendly.android.CreatePostDialogEvent.UserMentionsResult
 import friendly.android.FriendlyNavGraph.Home.CreatePostDialog
+import friendly.android.RichEntityContent.Mention
 import friendly.query.QueryClient
 import friendly.query.QueryFetchResult
 import friendly.query.QueryKey
@@ -34,11 +35,13 @@ private data class CreatePostDialogVmState(
     val saved: Boolean,
     val isSending: Boolean,
     val usersToMention: List<UserDetails>,
+    val private: Boolean,
 ) {
     fun toUiState(): CreatePostDialogUiState = CreatePostDialogUiState(
         saved = saved,
         isSending = isSending,
         usersToMention = usersToMention,
+        private = private,
     )
 }
 
@@ -66,6 +69,7 @@ class CreatePostDialogViewModel(
             saved = draft.get() != null,
             isSending = false,
             usersToMention = emptyList(),
+            private = false,
         ),
     )
 
@@ -78,6 +82,7 @@ class CreatePostDialogViewModel(
                 saved = false,
                 isSending = false,
                 usersToMention = emptyList(),
+                private = false,
             ),
         )
 
@@ -159,18 +164,29 @@ class CreatePostDialogViewModel(
             viewModelScope.launch {
                 _state.update { it.copy(isSending = true) }
                 draft.clear()
+                val hasAnyMentions = richTextFieldState.hasAnyMentions
                 create(
                     payload = buildCommunityPostRichPayload(
                         richTextFieldState,
                     ),
                     replyTo = replyTo,
+                    private = hasAnyMentions && _state.value.private,
                 )
                 // todo do some events here
                 onCreate()
             }
         }
     }
+
+    fun togglePostPrivacy() {
+        val inverted = !_state.value.private
+        _state.update { it.copy(private = inverted) }
+    }
 }
+
+private val RichCommunityPostTextFieldState.hasAnyMentions: Boolean
+    get() =
+        this.displayedEntities().values.any { it is Mention }
 
 private fun buildCommunityPostRichPayload(
     richTextFieldState: RichCommunityPostTextFieldState,

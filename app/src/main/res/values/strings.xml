@@ -187,4 +187,7 @@
     <string name="ota_stable_latest_text">The app is at the latest version through the Stable channel</string>
     <string name="ota_nightly_latest_text">The app is at the latest version through the Nightly channel</string>
     <string name="download">Download</string>
+    <string name="private_post">private</string>
+    <string name="make_private">Make private</string>
+    <string name="make_public">Make public</string>
 </resources>

@@ -33,6 +33,7 @@ class CreatePostUseCase(
     suspend operator fun invoke(
         payload: CommunityPostRichPayload,
         replyTo: CommunityPostDescriptor?,
+        private: Boolean = false,
     ): FriendlyCommunityClient.PostResult? = client.post(
         authorization = authStorage.getAuth(),
         payload = CommunityPostPayload(
@@ -43,6 +44,7 @@ class CreatePostUseCase(
                     continueThread = true,
                 )
             },
+            private = private,
         ),
     )
 }

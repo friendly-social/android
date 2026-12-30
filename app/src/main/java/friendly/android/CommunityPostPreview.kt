@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +31,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -119,7 +122,9 @@ private fun PlainPostViewer(
                 )
 
                 Spacer(Modifier.width(4.dp))
+
                 Text("·", color = Color.Gray)
+
                 Spacer(Modifier.width(4.dp))
 
                 RelativeTimestampText(
@@ -137,6 +142,24 @@ private fun PlainPostViewer(
                         text = stringResource(R.string.edited),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+
+                if (details.private) {
+                    Spacer(Modifier.width(4.dp))
+                    Text("·", color = Color.Gray)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.private_post),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_lock_outlined),
+                        tint = MaterialTheme.colorScheme.secondary,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }

@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -17,6 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import friendly.sdk.CommunityPostDetails
@@ -157,10 +161,18 @@ private fun RootPost(
 
                 Spacer(Modifier.height(4.dp))
 
-                RelativeTimestampText(
-                    instant = post.instant,
-                    style = MaterialTheme.typography.labelSmall,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RelativeTimestampText(
+                        instant = post.instant,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    if (post.private) {
+                        Spacer(Modifier.width(4.dp))
+                        Text("·")
+                        Spacer(Modifier.width(4.dp))
+                        PrivatePostLabel()
+                    }
+                }
             }
         }
 
@@ -180,5 +192,23 @@ private fun RootPost(
         }
 
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+fun PrivatePostLabel(modifier: Modifier = Modifier) {
+    Row(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.private_post),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.width(4.dp))
+        Icon(
+            painter = painterResource(
+                R.drawable.ic_lock_outlined,
+            ),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+        )
     }
 }

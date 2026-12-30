@@ -14,7 +14,7 @@ activityCompose = "1.13.0"
 # Will use alpha version till the material3-expressive release
 composeBomAlpha = "2026.12.00"
 ktlint = "15.0.1"
-friendlySdk = "2026.4.18"
+friendlySdk = "2026.4.23"
 navigation = "2.10.2"
 molecule = "2.3.0"
 serialization = "1.13.0"
@@ -62,7 +62,11 @@ haze-blur-materials = { module = "dev.chrisbanes.haze:haze-blur-materials", vers
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-gif = { module = "io.coil-kt.coil3:coil-gif", version.ref = "coil" }
 coil-network-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
+
 ktor-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktorVersion" }
+ktor-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktorVersion" }
+ktor-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktorVersion" }
+ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktorVersion" }
 
 mikepenz-markdown = { module = "com.mikepenz:multiplatform-markdown-renderer", version.ref = "mikepenzMarkdown" }
 mikepenz-markdown-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", version.ref = "mikepenzMarkdown" }
