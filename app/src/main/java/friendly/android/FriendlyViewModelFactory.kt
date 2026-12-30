@@ -14,6 +14,7 @@ class FriendlyViewModelFactory(
     private val registerUseCase: RegisterUseCase,
     private val avatarPreuploadUseCase: AvatarPreuploadUseCase,
     private val avatarUploadUseCase: AvatarUploadUseCase,
+    private val imageUploadUseCase: ImageUploadUseCase,
     private val confirmCodeUseCase: ConfirmCodeUseCase,
     private val sendAuthCodeUseCase: SendEmailAuthVerificationCodeUseCase,
     private val signInUseCase: SignInUseCase,
@@ -175,6 +176,8 @@ class FriendlyViewModelFactory(
                 db = database,
                 authStorage = authStorage,
                 networkClient = client.network,
+                filesClient = client.files,
+                uploadImage = imageUploadUseCase,
             ) as T
         }
         if (modelClass == OtaScreenViewModel::class) {

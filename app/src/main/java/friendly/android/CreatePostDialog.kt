@@ -3,7 +3,11 @@ package friendly.android
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
@@ -83,6 +87,7 @@ data class CreatePostDialogUiState(
     val isSending: Boolean,
     val usersToMention: List<UserDetails>,
     val private: Boolean,
+    val uploadingMedia: Boolean,
 )
 
 sealed interface CreatePostDialogEvent {
@@ -117,6 +122,11 @@ fun CreatePostDialog(
     ) {
         vm.richTextFieldState.displayedEntities().values.any { it is Mention }
     }
+
+    val pickMedia = rememberLauncherForActivityResult(
+        contract = PickVisualMedia(),
+        onResult = { uri: Uri? -> uri?.let(vm::onAttachMedia) },
+    )
 
     LaunchedEffect(Unit) {
         snapshotFlow { vm.textState.string }
@@ -207,6 +217,12 @@ fun CreatePostDialog(
                     } else {
 //                        unsavedChangesDialog = true
                     }
+                },
+                onPickMedia = {
+                    val pickRequest = PickVisualMediaRequest(
+                        mediaType = PickVisualMedia.ImageOnly,
+                    )
+                    pickMedia.launch(pickRequest)
                 },
                 state = state,
                 vm = vm,
@@ -307,6 +323,7 @@ private fun ScreenContent(
     onCreate: () -> Unit,
     onFormatting: () -> Unit,
     onPrivateToggle: () -> Unit,
+    onPickMedia: () -> Unit,
     privateToggleVisible: Boolean,
     state: CreatePostDialogUiState,
     vm: CreatePostDialogViewModel,
@@ -381,6 +398,7 @@ private fun ScreenContent(
                 onFormatting = onFormatting,
                 onPrivateToggle = onPrivateToggle,
                 privateToggleVisible = privateToggleVisible,
+                onPickMedia = onPickMedia,
                 state = state,
                 textFieldState = fieldState,
                 modifier = Modifier,
@@ -547,6 +565,7 @@ private fun Toolbar(
     state: CreatePostDialogUiState,
     onFormatting: () -> Unit,
     onPrivateToggle: () -> Unit,
+    onPickMedia: () -> Unit,
     privateToggleVisible: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -617,6 +636,35 @@ private fun Toolbar(
                 }
                 Spacer(Modifier.width(4.dp))
             }
+            Spacer(Modifier.width(4.dp))
+            Button(
+                onClick = onPickMedia,
+                colors = ButtonDefaults.elevatedButtonColors(),
+                enabled = !state.uploadingMedia,
+                contentPadding = ButtonDefaults.ExtraSmallContentPadding,
+                modifier = Modifier
+                    .height(ButtonDefaults.ExtraSmallContainerHeight),
+            ) {
+                when (state.uploadingMedia) {
+                    true -> {
+                        LoadingIndicator(
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                        )
+                    }
+
+                    false -> {
+                        Icon(
+                            painterResource(R.drawable.ic_photo_camera),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(ButtonDefaults.ExtraSmallIconSize),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(ButtonDefaults.ExtraSmallIconSpacing))
+                Text(stringResource(R.string.attach_media))
+            }
+            Spacer(Modifier.width(4.dp))
             Button(
                 onClick = {
                     copyToClipboardIn(
@@ -639,27 +687,6 @@ private fun Toolbar(
                 )
                 Spacer(Modifier.width(ButtonDefaults.ExtraSmallIconSpacing))
                 Text(stringResource(R.string.copy_all))
-            }
-            Spacer(Modifier.width(4.dp))
-            Button(
-                onClick = {
-                    // TODO
-                },
-                colors = ButtonDefaults.elevatedButtonColors(),
-                enabled = false,
-                contentPadding = ButtonDefaults.ExtraSmallContentPadding,
-                modifier = Modifier
-                    .height(
-                        ButtonDefaults.ExtraSmallContainerHeight,
-                    ),
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_photo_camera),
-                    contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.ExtraSmallIconSize),
-                )
-                Spacer(Modifier.width(ButtonDefaults.ExtraSmallIconSpacing))
-                Text(stringResource(R.string.attach_media) + " (WIP)")
             }
             Spacer(Modifier.width(4.dp))
             Button(

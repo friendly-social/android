@@ -80,6 +80,11 @@ class MainActivity : ComponentActivity() {
                 authStorage = authStorage,
                 context = context,
             ),
+            imageUploadUseCase = ImageUploadUseCase(
+                client = client,
+                authStorage = authStorage,
+                context = context,
+            ),
             sendAuthCodeUseCase = SendEmailAuthVerificationCodeUseCase(
                 localeRepository = localeRepository,
                 authClient = client.auth,

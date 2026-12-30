@@ -1,5 +1,8 @@
 package friendly.android
 
+import android.net.Uri
+import android.util.Log
+import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +16,7 @@ import friendly.query.QueryKey
 import friendly.query.query
 import friendly.sdk.CommunityPostDescriptor
 import friendly.sdk.CommunityPostRichPayload
+import friendly.sdk.FriendlyFilesClient
 import friendly.sdk.FriendlyNetworkClient
 import friendly.sdk.NetworkDetails
 import friendly.sdk.RichEntityId
@@ -29,6 +33,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.Boolean
 import kotlin.time.Duration.Companion.milliseconds
 
 private data class CreatePostDialogVmState(
@@ -36,12 +41,14 @@ private data class CreatePostDialogVmState(
     val isSending: Boolean,
     val usersToMention: List<UserDetails>,
     val private: Boolean,
+    val uploadingMedia: Boolean,
 ) {
     fun toUiState(): CreatePostDialogUiState = CreatePostDialogUiState(
         saved = saved,
         isSending = isSending,
         usersToMention = usersToMention,
         private = private,
+        uploadingMedia = uploadingMedia,
     )
 }
 
@@ -52,6 +59,8 @@ class CreatePostDialogViewModel(
     private val db: FriendlyDatabase,
     private val authStorage: AuthStorage,
     private val networkClient: FriendlyNetworkClient,
+    private val uploadImage: ImageUploadUseCase,
+    private val filesClient: FriendlyFilesClient,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<CreatePostDialog>(
         typeMap = CreatePostDialogTypeMap,
@@ -70,6 +79,7 @@ class CreatePostDialogViewModel(
             isSending = false,
             usersToMention = emptyList(),
             private = false,
+            uploadingMedia = false,
         ),
     )
 
@@ -83,15 +93,48 @@ class CreatePostDialogViewModel(
                 isSending = false,
                 usersToMention = emptyList(),
                 private = false,
+                uploadingMedia = false,
             ),
         )
 
     private val _events = MutableSharedFlow<CreatePostDialogEvent>()
     val events: SharedFlow<CreatePostDialogEvent> = _events.asSharedFlow()
 
-    fun onAttachMedia(
-        // TODO
-    ) {
+    fun onAttachMedia(uri: Uri) {
+        _state.update { it.copy(uploadingMedia = true) }
+        viewModelScope.launch {
+            val uploadResult = uploadImage(
+                uri = uri,
+            ) { percentageFlow ->
+                percentageFlow.collect { percentage ->
+                    Log.d(
+                        "CreatePostDialog",
+                        "Image upload: ${percentage.float}",
+                    )
+                }
+            }
+            when (uploadResult) {
+                is IOError -> {
+                    // TODO: send an event
+                }
+
+                is ServerError -> {
+                    // TODO: send an event
+                }
+
+                is Success -> {
+                    val descriptor = uploadResult.descriptor
+                    val endpointUri = filesClient
+                        .getEndpoint(descriptor).string
+                        .toUri()
+                    richTextFieldState.insertImageToSelection(
+                        model = endpointUri,
+                        fileDescriptor = descriptor,
+                    )
+                }
+            }
+            _state.update { it.copy(uploadingMedia = false) }
+        }
     }
 
     val queryClient = QueryClient<NetworkDetails>(
@@ -167,7 +210,8 @@ class CreatePostDialogViewModel(
                 val hasAnyMentions = richTextFieldState.hasAnyMentions
                 create(
                     payload = buildCommunityPostRichPayload(
-                        richTextFieldState,
+                        richTextFieldState = richTextFieldState,
+                        filesClient = filesClient,
                     ),
                     replyTo = replyTo,
                     private = hasAnyMentions && _state.value.private,
@@ -190,23 +234,37 @@ private val RichCommunityPostTextFieldState.hasAnyMentions: Boolean
 
 private fun buildCommunityPostRichPayload(
     richTextFieldState: RichCommunityPostTextFieldState,
+    filesClient: FriendlyFilesClient,
 ): CommunityPostRichPayload {
     val displayedEntities = richTextFieldState.displayedEntities()
     val rawTextFieldString = richTextFieldState.textState.string
     val markdown = displayedEntities.keys
         .fold(rawTextFieldString) { accumulated, entityId ->
             val entityCharacter = (0xE000 + entityId).toChar()
-            accumulated.replace(
-                entityCharacter.toString(),
-                "![](friendly://entity?id=$entityId)",
-            )
-        }
-    val meow = displayedEntities
-        .map { [id, entity] ->
-            val richEntity = when (entity) {
+            when (val entity = displayedEntities[entityId]) {
                 is Image -> {
-                    TODO()
+                    val endpoint = filesClient
+                        .getEndpoint(entity.fileDescriptor)
+                    accumulated.replace(
+                        entityCharacter.toString(),
+                        "![](${endpoint.string})",
+                    )
                 }
+
+                is Mention -> {
+                    accumulated.replace(
+                        entityCharacter.toString(),
+                        "![](friendly://entity?id=$entityId)",
+                    )
+                }
+
+                null -> accumulated
+            }
+        }
+    val entities = displayedEntities
+        .mapNotNull { [id, entity] ->
+            val richEntity = when (entity) {
+                is Image -> return@mapNotNull null
 
                 is Mention -> {
                     RichPayload.Mention(entity.userDescriptor.id)
@@ -217,7 +275,7 @@ private fun buildCommunityPostRichPayload(
         .toMap()
     return CommunityPostRichPayload.orThrow(
         markdown = markdown,
-        entities = meow,
+        entities = entities,
     )
 }
 
