@@ -574,8 +574,8 @@ private fun AddFriendByLinkDialog(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        textFieldState.clearText()
                         onAdd(textFieldState.string)
+                        textFieldState.clearText()
                     },
                 ) {
                     Text(stringResource(R.string.add))
