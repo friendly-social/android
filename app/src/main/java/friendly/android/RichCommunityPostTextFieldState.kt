@@ -55,13 +55,7 @@ class RichCommunityPostTextFieldState {
             replace(
                 start = entityCharIndex,
                 end = entityCharIndex + 1,
-                text = when (entityContent) {
-                    is Image -> {
-                        entityText(entityContent)
-                    }
-
-                    else -> entityText(entityContent)
-                },
+                text = entityText(entityContent),
             )
         }
     }
