@@ -46,6 +46,8 @@ import friendly.sdk.UserDetails
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.ast.ASTNode
 
+private const val NonBreakingSpace = "\u00A0"
+
 @Composable
 fun FriendlyCommunityPostRichMarkdown(
     richPayload: RichDetails,
@@ -88,6 +90,7 @@ fun FriendlyCommunityPostRichMarkdown(
 
                 return@markdownAnnotator when (entity) {
                     is RichDetails.Mention -> {
+                        append(NonBreakingSpace)
                         withLink(
                             LinkAnnotation.Clickable(
                                 tag = "mention:${entity.user.id.long}",
@@ -106,8 +109,11 @@ fun FriendlyCommunityPostRichMarkdown(
                             val nicknameString = entity.user.nickname.string
                                 .take(20)
                                 .replaceSpacesWithNbsp()
+                            append(NonBreakingSpace)
                             append("@$nicknameString")
+                            append(NonBreakingSpace)
                         }
+                        append(NonBreakingSpace)
                         true
                     }
                 }
