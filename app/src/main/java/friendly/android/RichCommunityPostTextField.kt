@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -82,17 +83,21 @@ private fun TextFieldDecorator(
 ) {
     val textState = state.textState
     val mentionColor = MaterialTheme.colorScheme.primaryContainer
-    val mentionBorderColor = MaterialTheme.colorScheme.error
-
     val projections = remember(textState.text) { state.projections() }
-
+    val mentionPillPadding = 4.dp
     Box(
         modifier = Modifier
+            .padding(mentionPillPadding)
             .drawBehind(
                 onDraw = {
                     val layout = textLayout() ?: return@drawBehind
-
-                    clipRect {
+                    val mentionPillPaddingPx = mentionPillPadding.toPx()
+                    clipRect(
+                        top = -mentionPillPaddingPx,
+                        left = -mentionPillPaddingPx,
+                        right = size.width + mentionPillPaddingPx,
+                        bottom = size.height + mentionPillPaddingPx,
+                    ) {
                         translate(top = -scrollState.value.toFloat()) {
                             for (projection in projections) {
                                 if (projection.range.end >
@@ -159,11 +164,12 @@ private fun DrawScope.drawMention(
 
         if (start >= end) continue
 
+        val horizontalMargin = 1.dp.toPx()
         val bounds = Rect(
-            left = layout.getBoundingBox(start).left,
+            left = layout.getBoundingBox(start).left + horizontalMargin,
+            right = layout.getBoundingBox(end - 1).right - horizontalMargin,
             top = layout.getLineTop(line),
             bottom = layout.getLineBottom(line),
-            right = layout.getBoundingBox(end - 1).right,
         ).inflate((0.5).dp.toPx())
         val corner = CornerRadius(8.dp.toPx())
         drawRoundRect(
