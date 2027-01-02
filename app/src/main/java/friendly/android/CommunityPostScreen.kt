@@ -14,8 +14,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,11 +27,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,8 +44,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -73,7 +83,30 @@ import friendly.sdk.CommunityPostReply
 import friendly.sdk.CommunityPostRichPayload
 import kotlinx.coroutines.launch
 
-data class CommunityPostScreenUiState(val isReplySending: Boolean = false)
+sealed interface SharingState {
+    data object None : SharingState
+    data object Shared : SharingState
+    data object Sharing : SharingState
+}
+
+data class CommunityPostScreenUiState(
+    val isReplySending: Boolean = false,
+    val sharingState: SharingState = None,
+)
+
+private val quickReactions = listOf(
+    "❤\uFE0F",
+    "\uD83D\uDC4D",
+    "\uD83D\uDE01",
+    "✅",
+    "\uD83C\uDF89",
+    "\uD83D\uDCAF",
+    "\uD83D\uDE4F",
+    "\uD83D\uDE07",
+    "\uD83D\uDC85",
+    "\uD83E\uDD7A",
+    "\uD83D\uDC40",
+)
 
 @Composable
 fun CommunityPostScreen(
@@ -269,15 +302,8 @@ private fun CommunityPostScreenScaffold(
             }
 
             with(sharedTransitionScope) {
-                CommunityPostReplyField(
-                    fieldState = vm.replyPostTextState,
-                    onSendClick = vm::sendReply,
-                    onMaximizeClick = onMaximizeReplyFieldClick,
-                    isSending = state.isReplySending,
-                    textValid = CommunityPostRichPayload
-                        .validate(vm.replyPostTextState.string),
+                Column(
                     modifier = Modifier
-                        .padding(8.dp)
                         .align(BottomCenter)
                         .sharedBounds(
                             sharedContentState = rememberSharedContentState(
@@ -294,12 +320,134 @@ private fun CommunityPostScreenScaffold(
                             },
                             resizeMode = RemeasureToBounds,
                             enter = fadeIn(),
-                            exit = fadeOut(tween(90, easing = LinearEasing)),
+                            exit = fadeOut(
+                                tween(
+                                    90,
+                                    easing = LinearEasing,
+                                ),
+                            ),
                         )
                         .imePadding(),
+                ) {
+                    ActionsBar(
+                        isRoot = post.upstream.isEmpty(),
+                        state = state,
+                        onShare = {
+                            when (state.sharingState) {
+                                None -> vm.share()
+                                Shared -> vm.unshare()
+                                Sharing -> Unit
+                            }
+                        },
+                        onQuickReaction = vm::sendQuickReaction,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    CommunityPostReplyField(
+                        fieldState = vm.replyPostTextState,
+                        onSendClick = vm::sendReply,
+                        onMaximizeClick = onMaximizeReplyFieldClick,
+                        isSending = state.isReplySending,
+                        textValid = CommunityPostRichPayload
+                            .validate(vm.replyPostTextState.string),
+                        modifier = Modifier
+                            .padding(8.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionsBar(
+    isRoot: Boolean,
+    state: CommunityPostScreenUiState,
+    onQuickReaction: (String) -> Unit,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+    ) {
+        Spacer(Modifier.width(4.dp))
+        if (isRoot) {
+            ShareButton(
+                state = state,
+                onShare = onShare,
+                modifier = Modifier,
+            )
+        }
+        for (reaction in quickReactions) {
+            OutlinedButton(
+                shape = ButtonDefaults.squareShape,
+                onClick = { onQuickReaction(reaction) },
+                contentPadding = ButtonDefaults.ContentPadding.takeVertical(),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    disabledContainerColor =
+                    MaterialTheme.colorScheme.surfaceDim,
+                ),
+                enabled = !state.isReplySending,
+            ) {
+                Text(reaction)
+            }
+        }
+
+        Spacer(Modifier.width(4.dp))
+    }
+}
+
+@Composable
+private fun ShareButton(
+    state: CommunityPostScreenUiState,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        shape = ButtonDefaults.squareShape,
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+        colors = when (state.sharingState) {
+            Shared -> {
+                ButtonDefaults.filledTonalButtonColors()
+            }
+
+            None, Sharing -> {
+                ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                )
+            }
+        },
+        onClick = onShare,
+        modifier = modifier,
+    ) {
+        when (state.sharingState) {
+            None -> {
+                Icon(
+                    painter = painterResource(R.drawable.ic_repeat),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+            }
+
+            Shared -> {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+            }
+
+            Sharing -> {
+                LoadingIndicator(
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
                 )
             }
         }
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(text = stringResource(R.string.share))
     }
 }
 

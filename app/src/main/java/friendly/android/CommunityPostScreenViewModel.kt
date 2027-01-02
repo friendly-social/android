@@ -7,7 +7,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.toRoute
 import friendly.query.QueryClient
 import friendly.query.QueryFetchResult
@@ -53,16 +52,19 @@ class CommunityPostScreenViewModel(
 
     private data class CommunityPostScreenVmState(
         val isReplySending: Boolean = false,
+        val sharingState: SharingState = None,
     ) {
         fun toUiState(): CommunityPostScreenUiState =
             CommunityPostScreenUiState(
                 isReplySending = isReplySending,
+                sharingState = sharingState,
             )
     }
 
     private val _state = MutableStateFlow(CommunityPostScreenVmState())
 
     private val auth = authStorage.getAuth()
+    private val userId = authStorage.getUserId()
 
     val state: StateFlow<CommunityPostScreenUiState> = _state
         .map(CommunityPostScreenVmState::toUiState)
@@ -90,6 +92,13 @@ class CommunityPostScreenViewModel(
                         upstream = detailsResult.upstream,
                         replies = detailsResult.replies,
                     )
+                    if (post.details is Plain) {
+                        val shared = post.details.sharedBy
+                            .any { it.id == userId }
+                        if (shared) {
+                            _state.update { it.copy(sharingState = Shared) }
+                        }
+                    }
                     QueryFetchResult.Success(post)
                 }
             }
@@ -232,6 +241,63 @@ class CommunityPostScreenViewModel(
                     onSuccess()
                 }
             }
+        }
+    }
+
+    fun unshare() {
+        viewModelScope.launch {
+            _state.update { it.copy(sharingState = Sharing) }
+            val shareResult = client.community
+                .unshare(auth, descriptor)
+            when (shareResult) {
+                is IOError,
+                is NotFound,
+                is ServerError,
+                is Unauthorized,
+                -> {
+                    _state.update { it.copy(sharingState = Shared) }
+                }
+
+                is Ok -> {
+                    _state.update { it.copy(sharingState = None) }
+                }
+            }
+        }
+    }
+
+    fun share() {
+        viewModelScope.launch {
+            _state.update { it.copy(sharingState = Sharing) }
+            val shareResult = client.community.share(auth, descriptor)
+            when (shareResult) {
+                is Forbidden,
+                is IOError,
+                is NotFound,
+                is ServerError,
+                is Unauthorized,
+                -> {
+                    _state.update { it.copy(sharingState = None) }
+                }
+
+                is Ok -> {
+                    _state.update { it.copy(sharingState = Shared) }
+                }
+            }
+        }
+    }
+
+    fun sendQuickReaction(reaction: String) {
+        viewModelScope.launch {
+            _state.update { it.copy(isReplySending = true) }
+            val result = createPostUseCase(
+                text = reaction,
+                replyTo = route.descriptor.typed(),
+            )
+            when (result) {
+                is Success -> query.refresh()
+                else -> Unit
+            }
+            _state.update { it.copy(isReplySending = false) }
         }
     }
 }
