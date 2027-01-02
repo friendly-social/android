@@ -1,6 +1,7 @@
 package friendly.android
 
 import android.net.Uri
+import android.util.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +14,7 @@ import friendly.sdk.ActivityDetails
 import friendly.sdk.CursorId
 import friendly.sdk.FileDescriptor
 import friendly.sdk.FriendlyClient
+import io.ktor.client.call.NoTransformationFoundException
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -64,6 +66,18 @@ class ActivityScreenViewModel(
             }
         },
     )
+
+    init {
+        viewModelScope.launch {
+            // TODO: remove the try-catch once the backend response
+            //  acknowledgeUnreads will be fixed
+            try {
+                client.activity.acknowledgeUnreads(authStorage.getAuth())
+            } catch (exception: NoTransformationFoundException) {
+                Log.e("ActivityScreen", exception.message)
+            }
+        }
+    }
 
     fun avatarUri(descriptor: FileDescriptor): Uri =
         descriptor.let(client.files::getEndpoint).string.toUri()

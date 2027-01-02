@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.room.Room
 import androidx.work.WorkManager
 import friendly.sdk.FriendlyClient
@@ -139,11 +142,19 @@ class MainActivity : ComponentActivity() {
             ?.let(NotificationDestinationExtra::ofRaw)
 
         setContent {
+            val appViewModel = viewModel<AppViewModel>(
+                factory = viewModelFactory,
+            )
+            val hasNewActivity by appViewModel.hasNewActivity
+                .collectAsStateWithLifecycle()
+
             FriendlyApp(
+                appVm = appViewModel,
                 viewModelFactory = viewModelFactory,
                 authorization = authorization,
                 hasFirstFriend = hasFirstFriend,
                 notificationDestination = notificationDestination,
+                hasNewActivity = hasNewActivity,
             )
         }
     }

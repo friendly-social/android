@@ -60,10 +60,19 @@ data class HomeNavigationItem(
     sealed interface BadgeKind {
         data object None : BadgeKind
         data class TextAccent(val text: String) : BadgeKind
+        data object Dot : BadgeKind
     }
 }
 
-val homeNavigationItems = listOf(
+// todo this looks awkward, i think bottom navbar checker will show bb by
+//  default
+private val destinationsWithBottomBar = listOf(
+    Home.Feed,
+)
+
+private fun homeNavigationItems(
+    hasNewActivity: Boolean,
+): List<HomeNavigationItem> = listOf(
     HomeNavigationItem(
         titleResource = R.string.community,
         selectedIconResource = R.drawable.ic_interests_filled,
@@ -76,7 +85,7 @@ val homeNavigationItems = listOf(
         selectedIconResource = R.drawable.ic_inbox_filled,
         unselectedIconResource = R.drawable.ic_inbox_outlined,
         destination = Home.Activity,
-        badge = BadgeKind.None,
+        badge = if (hasNewActivity) Dot else None,
     ),
 //    HomeNavigationItem(
 //        titleResource = R.string.feed,
@@ -105,19 +114,15 @@ val homeNavigationItems = listOf(
     ),
 )
 
-// todo this looks awkward, i think bottom navbar checker will show bb by
-//  default
-private val destinationsWithBottomBar = listOf(
-    Home.Feed,
-)
-
 @Composable
 fun FriendlyApp(
+    appVm: AppViewModel,
     viewModelFactory: FriendlyViewModelFactory,
     authorization: Authorization?,
     hasFirstFriend: Boolean,
-    modifier: Modifier = Modifier,
     notificationDestination: NotificationDestinationExtra?,
+    hasNewActivity: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
@@ -134,7 +139,7 @@ fun FriendlyApp(
     val bottomBarVisible = destinationForBottomBar
         ?.hierarchy
         ?.any { destination ->
-            val hasHomeTabRoute = homeNavigationItems
+            val hasHomeTabRoute = homeNavigationItems(hasNewActivity)
                 .any { item -> destination.hasRoute(item.destination::class) }
             val hasOtherBottomBarRoute = destinationsWithBottomBar
                 .any { item -> destination.hasRoute(item::class) }
@@ -167,7 +172,8 @@ fun FriendlyApp(
                     ) {
                         BottomNavigationBar(
                             navController = navController,
-                            navigationItems = homeNavigationItems,
+                            navigationItems =
+                            homeNavigationItems(hasNewActivity),
                         )
                     }
                 },
@@ -177,6 +183,7 @@ fun FriendlyApp(
                 contentWindowInsets = WindowInsets.navigationBars,
             ) { innerPadding: PaddingValues ->
                 FriendlyNavGraph(
+                    appVm = appVm,
                     navController = navController,
                     viewModelFactory = viewModelFactory,
                     authorization = authorization,
@@ -288,8 +295,10 @@ fun BottomNavigationBar(
 private fun IconWithBadge(item: HomeNavigationItem, selected: Boolean) {
     BadgedBox(
         badge = {
-            if (item.badge is BadgeKind.TextAccent) {
-                DestinationBadge(selected, item.badge)
+            when (item.badge) {
+                is None -> Unit
+                is Dot -> Badge()
+                is TextAccent -> TextDestinationBadge(selected, item.badge)
             }
         },
     ) {
@@ -305,7 +314,10 @@ private fun IconWithBadge(item: HomeNavigationItem, selected: Boolean) {
 }
 
 @Composable
-private fun DestinationBadge(selected: Boolean, badge: BadgeKind.TextAccent) {
+private fun TextDestinationBadge(
+    selected: Boolean,
+    badge: BadgeKind.TextAccent,
+) {
     if (selected) {
         Badge(
             containerColor = MaterialTheme.colorScheme.primaryContainer,

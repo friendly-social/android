@@ -208,6 +208,7 @@ const val ProfileUpdatedStateKey = "profile_updated"
 
 @Composable
 fun FriendlyNavGraph(
+    appVm: AppViewModel,
     contentPadding: (NavDestination) -> PaddingValues,
     navController: NavHostController,
     viewModelFactory: FriendlyViewModelFactory,
@@ -482,6 +483,7 @@ fun FriendlyNavGraph(
                         vm = viewModel<ActivityScreenViewModel>(
                             factory = viewModelFactory,
                         ),
+                        appVm = appVm,
                         onActivityClick = { descriptor ->
                             navController.navigate(
                                 Home.CommunityPost(descriptor.serializable()),

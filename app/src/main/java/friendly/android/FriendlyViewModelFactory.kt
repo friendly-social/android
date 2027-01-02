@@ -192,6 +192,12 @@ class FriendlyViewModelFactory(
                 otaClient = otaClient,
             ) as T
         }
+        if (modelClass == AppViewModel::class) {
+            return AppViewModel(
+                client = client,
+                authStorage = authStorage,
+            ) as T
+        }
         error("unknown viewmodel class")
     }
 }

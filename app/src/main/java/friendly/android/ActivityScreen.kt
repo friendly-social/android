@@ -23,6 +23,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.LoadingIndicator
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,7 @@ import kotlin.time.Instant
 @Composable
 fun ActivityScreen(
     vm: ActivityScreenViewModel,
+    appVm: AppViewModel,
     contentPadding: PaddingValues,
     onActivityClick: (CommunityPostDescriptor) -> Unit,
     onProfileClick: (UserDescriptor) -> Unit,
@@ -80,6 +82,8 @@ fun ActivityScreen(
     vm.activity.setFetchNextOnScroll(activityState, lazyColumnState)
 
     var dropdownMenuExpanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { appVm.setActivityRead() }
 
     PullToRefreshBox(
         isRefreshing = isRefreshing || isInitiallyLoading,
