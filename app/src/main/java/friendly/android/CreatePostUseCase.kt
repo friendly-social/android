@@ -12,6 +12,7 @@ class CreatePostUseCase(
     suspend operator fun invoke(
         text: String,
         replyTo: CommunityPostDescriptor?,
+        continueThread: Boolean = false,
     ): FriendlyCommunityClient.PostResult? {
         return client.post(
             authorization = authStorage.getAuth(),
@@ -23,7 +24,7 @@ class CreatePostUseCase(
                 replyTo = replyTo?.let { descriptor ->
                     CommunityPostPayload.ReplyTo(
                         post = descriptor,
-                        continueThread = true,
+                        continueThread = continueThread,
                     )
                 },
             ),
@@ -34,6 +35,7 @@ class CreatePostUseCase(
         payload: CommunityPostRichPayload,
         replyTo: CommunityPostDescriptor?,
         private: Boolean = false,
+        continueThread: Boolean = false,
     ): FriendlyCommunityClient.PostResult? = client.post(
         authorization = authStorage.getAuth(),
         payload = CommunityPostPayload(
@@ -41,7 +43,7 @@ class CreatePostUseCase(
             replyTo = replyTo?.let { descriptor ->
                 CommunityPostPayload.ReplyTo(
                     post = descriptor,
-                    continueThread = true,
+                    continueThread = continueThread,
                 )
             },
             private = private,
